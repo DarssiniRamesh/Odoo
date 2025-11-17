@@ -481,7 +481,7 @@ describe("Add Language", () => {
             class extends Plugin {
                 static id = "test";
                 resources = {
-                    save_handlers: async () => {
+                    on_save_handlers: async () => {
                         await deferSave.promise;
                         throw "save fails for the test";
                     },
@@ -540,7 +540,7 @@ test("attempt to prevent closing window with unsaved changes", async () => {
     addPlugin(
         class extends Plugin {
             static id = "test";
-            resources = { save_handlers: () => deferSave.promise };
+            resources = { on_save_handlers: () => deferSave.promise };
         }
     );
     setupSaveAndReloadIframe();

@@ -25,8 +25,8 @@ export class HintPlugin extends Plugin {
     /** @type {import("plugins").EditorResources} */
     resources = {
         /** Handlers */
-        selectionchange_handlers: this.updateHints.bind(this),
-        external_history_step_handlers: () => {
+        on_selectionchange_handlers: this.updateHints.bind(this),
+        on_external_history_step_handlers: () => {
             this.clearHints();
             this.updateHints();
         },
