@@ -179,9 +179,9 @@ export class ListPlugin extends Plugin {
         hints: [{ selector: `LI, LI > ${baseContainerGlobalSelector}`, text: _t("List") }],
 
         /** Handlers */
-        step_added_handlers: this.updateToolbarButtons.bind(this),
-        delete_handlers: this.adjustListPaddingOnDelete.bind(this),
-        format_selection_handlers: this.applyFormatToListItem.bind(this),
+        on_step_added_handlers: this.updateToolbarButtons.bind(this),
+        on_delete_handlers: this.adjustListPaddingOnDelete.bind(this),
+        on_format_selection_handlers: this.applyFormatToListItem.bind(this),
 
         /** Processors */
         normalize_processors: this.normalize.bind(this),
