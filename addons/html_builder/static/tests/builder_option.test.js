@@ -312,7 +312,7 @@ test("Option containers should update reactively", async () => {
         static id = "test";
         resources = {
             builder_options: [Option],
-            clone_disabled_reason_processors: ({ el, reasons }) => {
+            clone_disabled_reason_processors: (reasons, el) => {
                 if (el.classList.contains("disabled_clone")) {
                     reasons.push("Test reason");
                 }
