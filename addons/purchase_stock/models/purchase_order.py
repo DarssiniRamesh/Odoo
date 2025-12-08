@@ -464,21 +464,15 @@ class PurchaseOrder(models.Model):
     def _is_display_stock_in_catalog(self):
         return True
 
-    def _get_product_catalog_order_line_info(self, product_ids, child_field=False, **kwargs):
+    def _get_product_catalog_order_line_info(self, product_ids, child_field=False, uom_id=False, **kwargs):
         """ Add suggest_ctx to env in order to trigger product.product suggest compute fields"""
         if kwargs.get('suggest_based_on'):
             suggest_keys = ('suggest_days', 'suggest_based_on', 'suggest_percent', 'warehouse_id')
             suggest_ctx = {k: v for k, v in kwargs.items() if k in suggest_keys}
             return super(PurchaseOrder, self.with_context(suggest_ctx))._get_product_catalog_order_line_info(
-                product_ids, child_field=child_field, **kwargs
+                product_ids, child_field=child_field, uom_id=uom_id, **kwargs
             )
-        return super()._get_product_catalog_order_line_info(product_ids, child_field=child_field, **kwargs)
-
-    def _get_product_price_and_data(self, product):
-        """ Fetch the product's data used by the purchase's catalog."""
-        res = super()._get_product_price_and_data(product)
-        res["suggested_qty"] = product.suggested_qty
-        return res
+        return super()._get_product_catalog_order_line_info(product_ids, child_field=child_field, uom_id=uom_id, **kwargs)
 
     def _add_reference(self, references):
         """ link the given references to the list of references. """
