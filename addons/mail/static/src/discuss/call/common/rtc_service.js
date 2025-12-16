@@ -5,6 +5,7 @@ import { CALL_PROMOTE_FULLSCREEN } from "@mail/discuss/call/common/discuss_chann
 import { monitorAudio } from "@mail/utils/common/media_monitoring";
 import { CallPermissionDeniedDialog } from "@mail/discuss/call/common/call_permission_denied_dialog";
 import { rpc } from "@web/core/network/rpc";
+import { Deferred } from "@web/core/utils/concurrency";
 import { assignDefined, closeStream, onChange } from "@mail/utils/common/misc";
 
 import { reactive, toRaw } from "@odoo/owl";
@@ -407,6 +408,7 @@ export class Rtc extends Record {
     _crossTabTimeoutId;
     /** @type {number} count of how many times the p2p service attempted a connection recovery */
     _p2pRecoveryCount = 0;
+    _permissionDialogDeferred;
 
     /**
      * Whether this tab serves as a remote for a call hosted on another tab.
@@ -852,8 +854,29 @@ export class Rtc extends Record {
         this.soundEffectsService.play("earphone-on");
     }
 
+    _openPermissionDialog() {
+        if (!this._permissionDialogDeferred) {
+            this._permissionDialogDeferred = new Deferred();
+        }
+        return () => this._closePermissionDialog();
+    }
+
+    _closePermissionDialog() {
+        this._permissionDialogDeferred?.resolve();
+        this._permissionDialogDeferred = undefined;
+    }
+
+    async waitForPermissionDialogs() {
+        await this._permissionDialogDeferred;
+    }
+
     /** @param {"microphone" | "camera"} media */
     showMediaPermissionDialog(media) {
+        const onClose = this._openPermissionDialog();
+        const options = {
+            onClose,
+            ...{ context: { root: { el: this.rootEl } } },
+        };
         this.closeCallPermissionDialog = this.dialog.add(
             CallPermissionDialog,
             {
@@ -861,7 +884,7 @@ export class Rtc extends Record {
                 useMicrophone: () => this.unmute(),
                 useCamera: () => this.toggleVideo("camera", { force: true, refreshStream: true }),
             },
-            { context: { root: { el: this.rootEl } } }
+            options
         );
     }
 
@@ -877,7 +900,12 @@ export class Rtc extends Record {
         if (microphone !== camera) {
             permissionType = microphone ? "microphone" : "camera";
         }
-        this.dialog.add(CallPermissionDeniedDialog, { permissionType });
+        const onClose = this._openPermissionDialog();
+        const options = {
+            onClose,
+            ...{ context: { root: { el: this.rootEl } } },
+        };
+        this.dialog.add(CallPermissionDeniedDialog, { permissionType }, options);
     }
 
     async askForBrowserPermission({ audio, video }) {
