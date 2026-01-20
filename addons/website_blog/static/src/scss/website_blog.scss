@@ -61,6 +61,17 @@
         .o_wblog_unpublished {
             @include o-position-absolute(0, 0, auto, auto);
         }
+
+        .o_wblog_split_grid_view_container {
+            &:not(:first-child) {
+                margin-top: 0;
+            }
+            @include media-breakpoint-up(md) {
+                &:nth-child(even) article {
+                    flex-direction: row-reverse !important;
+                }
+            }
+        }
     }
 
     // Blog Post Pages
