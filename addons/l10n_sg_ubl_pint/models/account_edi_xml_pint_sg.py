@@ -30,15 +30,6 @@ class AccountEdiXmlPint_Sg(models.AbstractModel):
     # EXPORT: Templates
     # -------------------------------------------------------------------------
 
-    def _ubl_default_tax_category_grouping_key(self, base_line, tax_data, vals, currency):
-        # EXTENDS account.edi.xml.ubl_bis3
-        grouping_key = super()._ubl_default_tax_category_grouping_key(base_line, tax_data, vals, currency)
-        if not grouping_key:
-            return
-
-        grouping_key['scheme_id'] = 'GST'
-        return grouping_key
-
     def _add_invoice_header_nodes(self, document_node, vals):
         # EXTENDS account.edi.xml.ubl_bis3
         super()._add_invoice_header_nodes(document_node, vals)
@@ -66,6 +57,7 @@ class AccountEdiXmlPint_Sg(models.AbstractModel):
                 for code, amount in amounts_in_accounting_currency
             ]
 
+<<<<<<< df520b36f32f6508fdb90e37f5f21d5d7454a20f
     def _get_party_node(self, vals):
         party_node = super()._get_party_node(vals)
         party_node['cac:PartyTaxScheme'][0]['cac:TaxScheme']['cbc:ID']['_text'] = 'GST'
@@ -76,6 +68,16 @@ class AccountEdiXmlPint_Sg(models.AbstractModel):
     # -------------------------------------------------------------------------
 
     def _export_invoice_constraints(self, invoice, vals):
+||||||| 92de67ea7f6ab4698ecf8455ce6ab48e3b12f7cf
+    def _get_party_node(self, vals):
+        party_node = super()._get_party_node(vals)
+        party_node['cac:PartyTaxScheme'][0]['cac:TaxScheme']['cbc:ID']['_text'] = 'GST'
+        return party_node
+
+    def _export_invoice_constraints_new(self, invoice, vals):
+=======
+    def _export_invoice_constraints_new(self, invoice, vals):
+>>>>>>> 22f12ab383689f367e162d7aef4bbb143e2679c4
         # EXTENDS account_edi_ubl_cii
         constraints = super()._export_invoice_constraints(invoice, vals)
 

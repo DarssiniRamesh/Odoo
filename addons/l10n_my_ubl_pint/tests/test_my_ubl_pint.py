@@ -58,6 +58,7 @@ class TestMyUBLPint(AccountTestInvoicingCommon):
         )
 
     def test_invoice_with_sst(self):
+        self.env['ir.config_parameter'].set_param('account_edi_ubl_cii.use_new_dict_to_xml_helpers', 'True')
         invoice = self.init_invoice('out_invoice', currency=self.other_currency, products=self.product_a)
 
         invoice.write({
