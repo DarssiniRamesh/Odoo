@@ -58,7 +58,14 @@ class TestMyUBLPint(AccountTestInvoicingCommon):
         )
 
     def test_invoice_with_sst(self):
+<<<<<<< f8606177c24ad8b1c3e3d646ddd5075b812ad5e2
         invoice = self.init_invoice('out_invoice', taxes=self.company_data['default_tax_sale'], currency=self.other_currency, products=self.product_a)
+||||||| 92de67ea7f6ab4698ecf8455ce6ab48e3b12f7cf
+        invoice = self.init_invoice('out_invoice', currency=self.other_currency, products=self.product_a)
+=======
+        self.env['ir.config_parameter'].set_param('account_edi_ubl_cii.use_new_dict_to_xml_helpers', 'True')
+        invoice = self.init_invoice('out_invoice', currency=self.other_currency, products=self.product_a)
+>>>>>>> 22f12ab383689f367e162d7aef4bbb143e2679c4
 
         invoice.write({
             'invoice_incoterm_id': self.env.ref('account.incoterm_CFR').id,

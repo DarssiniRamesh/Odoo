@@ -23,6 +23,7 @@ class AccountEdiXmlUbl_A_Nz(models.AbstractModel):
     # EXPORT: Templates
     # -------------------------------------------------------------------------
 
+<<<<<<< f8606177c24ad8b1c3e3d646ddd5075b812ad5e2
     def _get_customization_id(self, process_type='billing'):
         if process_type == 'billing':
             return 'urn:cen.eu:en16931:2017#conformant#urn:fdc:peppol.eu:2017:poacc:billing:international:aunz:3.0'
@@ -36,6 +37,18 @@ class AccountEdiXmlUbl_A_Nz(models.AbstractModel):
         grouping_key['scheme_id'] = 'GST'
         return grouping_key
 
+||||||| 92de67ea7f6ab4698ecf8455ce6ab48e3b12f7cf
+    def _ubl_default_tax_category_grouping_key(self, base_line, tax_data, vals, currency):
+        # EXTENDS account.edi.xml.ubl_bis3
+        grouping_key = super()._ubl_default_tax_category_grouping_key(base_line, tax_data, vals, currency)
+        if not grouping_key:
+            return
+
+        grouping_key['scheme_id'] = 'GST'
+        return grouping_key
+
+=======
+>>>>>>> 22f12ab383689f367e162d7aef4bbb143e2679c4
     def _ubl_get_line_allowance_charge_discount_node(self, vals, discount_values):
         # EXTENDS account.edi.xml.ubl_bis3
         discount_node = super()._ubl_get_line_allowance_charge_discount_node(vals, discount_values)
@@ -62,29 +75,79 @@ class AccountEdiXmlUbl_A_Nz(models.AbstractModel):
 
         return tax_total_keys
 
+<<<<<<< f8606177c24ad8b1c3e3d646ddd5075b812ad5e2
     def _get_party_node(self, vals):
         # EXTENDS account.edi.xml.ubl_bis3
         party_node = super()._get_party_node(vals)
         partner = vals['partner']
+||||||| 92de67ea7f6ab4698ecf8455ce6ab48e3b12f7cf
+    def _add_invoice_header_nodes(self, document_node, vals):
+        # EXTENDS account.edi.xml.ubl_21
+        super()._add_invoice_header_nodes(document_node, vals)
+        document_node['cbc:CustomizationID'] = {'_text': self._get_customization_ids()['ubl_a_nz']}
+
+    def _get_party_node(self, vals):
+        # EXTENDS account.edi.xml.ubl_bis3
+        party_node = super()._get_party_node(vals)
+        partner = vals['partner']
+=======
+    def _add_invoice_header_nodes(self, document_node, vals):
+        # EXTENDS account.edi.xml.ubl_21
+        super()._add_invoice_header_nodes(document_node, vals)
+        document_node['cbc:CustomizationID'] = {'_text': self._get_customization_ids()['ubl_a_nz']}
+
+    def _ubl_add_party_endpoint_id_node(self, vals):
+        # EXTENDS
+        super()._ubl_add_party_endpoint_id_node(vals)
+        partner = vals['party_vals']['partner']
+>>>>>>> 22f12ab383689f367e162d7aef4bbb143e2679c4
         commercial_partner = partner.commercial_partner_id
 
         if commercial_partner.country_code == 'AU' and commercial_partner.vat:
             vat = commercial_partner.vat.replace(" ", "")
-            party_node['cbc:EndpointID']['_text'] = vat
-            party_node['cac:PartyTaxScheme'][0]['cbc:CompanyID']['_text'] = vat
-            party_node['cac:PartyLegalEntity']['cbc:CompanyID'] = {
-                '_text': vat,
-                'schemeID': '0151',
-            }
+            vals['party_node']['cbc:EndpointID']['_text'] = vat
+        elif commercial_partner.country_code == 'NZ' and commercial_partner.company_registry:
+            vals['party_node']['cbc:EndpointID']['_text'] = commercial_partner.company_registry
 
-        elif commercial_partner.country_code == 'NZ':
-            party_node['cbc:EndpointID']['_text'] = commercial_partner.company_registry
-            party_node['cac:PartyTaxScheme'][0]['cbc:CompanyID']['_text'] = commercial_partner.company_registry
-            party_node['cac:PartyLegalEntity']['cbc:CompanyID'] = {
-                '_text': commercial_partner.company_registry,
-                'schemeID': '0088',
-            }
+    def _ubl_add_party_tax_scheme_nodes(self, vals):
+        # EXTENDS
+        super()._ubl_add_party_tax_scheme_nodes(vals)
+        partner = vals['party_vals']['partner']
+        commercial_partner = partner.commercial_partner_id
 
-        party_node['cac:PartyTaxScheme'][0]['cac:TaxScheme']['cbc:ID']['_text'] = 'GST'
+        if (
+            (commercial_partner.country_code == 'AU' and commercial_partner.vat)
+            or (commercial_partner.country_code == 'NZ' and commercial_partner.company_registry)
+        ):
+            vals['party_node']['cac:PartyTaxScheme'] = [{
+                'cbc:CompanyID': {
+                    '_text': vals['party_node']['cbc:EndpointID']['_text'],
+                    'schemeID': None,
+                },
+                'cac:TaxScheme': {
+                    'cbc:ID': {'_text': 'GST'},
+                },
+            }]
 
-        return party_node
+    def _ubl_add_party_legal_entity_nodes(self, vals):
+        # EXTENDS
+        super()._ubl_add_party_legal_entity_nodes(vals)
+        partner = vals['party_vals']['partner']
+        commercial_partner = partner.commercial_partner_id
+
+        if commercial_partner.country_code == 'AU' and commercial_partner.vat:
+            vals['party_node']['cac:PartyLegalEntity'] = [{
+                'cbc:RegistrationName': {'_text': commercial_partner.name},
+                'cbc:CompanyID': {
+                    '_text': vals['party_node']['cbc:EndpointID']['_text'],
+                    'schemeID': '0151',
+                },
+            }]
+        elif commercial_partner.country_code == 'NZ' and commercial_partner.company_registry:
+            vals['party_node']['cac:PartyLegalEntity'] = [{
+                'cbc:RegistrationName': {'_text': commercial_partner.name},
+                'cbc:CompanyID': {
+                    '_text': vals['party_node']['cbc:EndpointID']['_text'],
+                    'schemeID': '0088',
+                },
+            }]
