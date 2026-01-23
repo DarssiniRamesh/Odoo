@@ -250,6 +250,7 @@ class TestUBLRO(TestUBLCommon):
         attachment = self.get_attachment(invoice)
         self._assert_invoice_attachment(attachment, xpaths=None, expected_file_path='from_odoo/ciusro_out_invoice_different_currency.xml')
 
+<<<<<<< a5e1a0a60a387ea6dbedfbdfedc5868b3054bbf5
     def test_export_invoice_without_country_code_prefix_in_vat(self):
         self.company_data['company'].write({'vat': '1234567897'})
         self.partner_a.write({'vat': False})
@@ -257,6 +258,28 @@ class TestUBLRO(TestUBLCommon):
         attachment = self.get_attachment(invoice)
         self._assert_invoice_attachment(attachment, xpaths=None, expected_file_path='from_odoo/ciusro_out_invoice_no_prefix_vat.xml')
 
+||||||| 92de67ea7f6ab4698ecf8455ce6ab48e3b12f7cf
+    def test_export_invoice_different_currency_new(self):
+        self.env['ir.config_parameter'].set_param('account_edi_ubl_cii.use_new_dict_to_xml_helpers', 'True')
+        self.test_export_invoice_different_currency()
+
+    def test_export_invoice_without_country_code_prefix_in_vat(self):
+        self.company_data['company'].write({'vat': '1234567897'})
+        self.partner_a.write({'vat': False})
+        invoice = self.create_move("out_invoice", currency_id=self.company.currency_id.id)
+        attachment = self.get_attachment(invoice)
+        self._assert_invoice_attachment(attachment, xpaths=None, expected_file_path='from_odoo/ciusro_out_invoice_no_prefix_vat.xml')
+
+    def test_export_invoice_without_country_code_prefix_in_vat_new(self):
+        self.env['ir.config_parameter'].set_param('account_edi_ubl_cii.use_new_dict_to_xml_helpers', 'True')
+        self.test_export_invoice_without_country_code_prefix_in_vat()
+
+=======
+    def test_export_invoice_different_currency_new(self):
+        self.env['ir.config_parameter'].set_param('account_edi_ubl_cii.use_new_dict_to_xml_helpers', 'True')
+        self.test_export_invoice_different_currency()
+
+>>>>>>> 22f12ab383689f367e162d7aef4bbb143e2679c4
     def test_export_no_vat_but_have_company_registry(self):
         self.company_data['company'].write({'vat': False, 'company_registry': 'RO1234567897'})
         invoice = self.create_move("out_invoice", currency_id=self.company.currency_id.id)
@@ -277,12 +300,12 @@ class TestUBLRO(TestUBLCommon):
             invoice._generate_and_send(allow_fallback_pdf=False, template_id=self.move_template.id)
 
     def test_export_constraints(self):
-        self.company_data['company'].company_registry = False
         for required_field in ('city', 'street', 'state_id', 'vat'):
             prev_val = self.company_data["company"][required_field]
             self.company_data["company"][required_field] = False
             invoice = self.create_move("out_invoice", send=False)
             with self.assertRaisesRegex(UserError, "required"):
+                self.company_data['company'].company_registry = False
                 invoice._generate_and_send(allow_fallback_pdf=False, template_id=self.move_template.id)
             self.company_data["company"][required_field] = prev_val
 
