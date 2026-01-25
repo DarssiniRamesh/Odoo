@@ -722,7 +722,7 @@ class Picking(models.Model):
             attachment = self.env['ir.attachment'].create({
                 'name': f"etransport_{self.name.replace('/', '_')}.xml",
                 'type': 'binary',
-                'datas': edi_document.attachment,
+                'raw': edi_document.attachment,
             })
             self._message_log(
                 body=_(
