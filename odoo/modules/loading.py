@@ -595,9 +595,8 @@ def load_modules(
             cr.execute(
                 """
                 INSERT INTO ir_config_parameter(key, value)
-                SELECT 'base.partially_updated_database', '1'
-                WHERE EXISTS(SELECT FROM ir_module_module WHERE state IN ('to upgrade', 'to install', 'to remove'))
-                ON CONFLICT DO NOTHING
+                VALUES ('base.partially_updated_database', '1')
+                ON CONFLICT (key) DO NOTHING
                 """
             )
 
