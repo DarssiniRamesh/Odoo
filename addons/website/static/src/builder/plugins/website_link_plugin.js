@@ -1,0 +1,33 @@
+import { Plugin } from "@html_editor/plugin";
+import { registry } from "@web/core/registry";
+import { _t } from "@web/core/l10n/translation";
+
+export class WebsiteLinkPlugin extends Plugin {
+    static id = "websiteLinkPlugin";
+    /** @type {import("plugins").WebsiteResources} */
+    resources = {
+        link_rel_attribute_options: [
+            {
+                label: "nofollow",
+                description: _t("Tells search engines not to follow this link"),
+            },
+            {
+                label: "noreferrer",
+                description: _t("Removes referrer information sent to the target site"),
+            },
+            {
+                label: "sponsored",
+                description: _t("Indicates the link is sponsored or paid content"),
+            },
+            {
+                label: "noopener",
+                description: _t(
+                    "Prevents the new page from accessing the original window (security)"
+                ),
+            },
+        ],
+    };
+}
+
+registry.category("website-plugins").add(WebsiteLinkPlugin.id, WebsiteLinkPlugin);
+registry.category("translation-plugins").add(WebsiteLinkPlugin.id, WebsiteLinkPlugin);

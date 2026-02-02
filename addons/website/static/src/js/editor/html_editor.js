@@ -73,6 +73,38 @@ patch(LinkPopover.prototype, {
         );
     },
 
+    toggleAdvancedOptions() {
+        this.state.showAdvancedOptions = !this.state.showAdvancedOptions;
+    },
+
+    toggleRelAttr(attr) {
+        const option = this.state.relAttributeOptions[attr];
+        option.isChecked = !option.isChecked;
+    },
+
+    onClickNewWindow(checked) {
+        this.state.linkTarget = checked ? "_blank" : "";
+        if (!checked) {
+            this.state.relAttributeOptions.noopener.isChecked = false;
+        }
+    },
+
+    prepareParams() {
+        const relOptions = this.state.relAttributeOptions;
+        const relValue = Object.keys(relOptions)
+            .filter((key) => relOptions[key].isChecked)
+            .join(" ");
+        return {
+            url: this.state.url,
+            label: this.state.label,
+            classes: this.classes,
+            customStyle: this.customStyles,
+            attachmentId: this.state.attachmentId,
+            linkTarget: this.state.linkTarget,
+            relValue: relValue,
+        };
+    },
+
     get sources() {
         return [this.optionsSource];
     },
