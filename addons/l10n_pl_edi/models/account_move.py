@@ -2,9 +2,11 @@ import logging
 import re
 from xml.dom.minidom import parseString
 
+from dateutil.relativedelta import relativedelta
 from stdnum.pl.nip import compact
+from lxml import etree
 
-from odoo import api, fields, models
+from odoo import Command, api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools import float_compare, float_is_zero, float_repr, OrderedSet
 
@@ -44,6 +46,10 @@ class AccountMove(models.Model):
         compute=lambda self: self._compute_linked_attachment_id('l10n_pl_edi_upo_id', 'l10n_pl_edi_upo_file'),
         depends=['l10n_pl_edi_upo_file'],
     )
+
+    _sql_constraints = [
+        ('unique_l10n_pl_edi_number', 'UNIQUE(l10n_pl_edi_number)', 'The KSeF number must be unique'),
+    ]
 
     def _l10n_pl_edi_check_mandatory_fields(self):
         errors = {}
@@ -436,3 +442,200 @@ class AccountMove(models.Model):
     def _get_fields_to_detach(self):
         # EXTENDS account
         return super()._get_fields_to_detach() + ['l10n_pl_edi_attachment_file', 'l10n_pl_edi_upo_file']
+
+    @api.model
+    def _l10n_pl_edi_create_ksef_bill_from_xml(self, xml_content):
+
+        p12_to_tax_map = {
+            "23": "23% G",
+            "8": "8%",
+            "5": "5%",
+            "0 KR": "0%",
+            "zw": "0% Exempt",
+            "oo": "23% Steel",
+            "0 WDT": "23% EU G",
+            "np II": "23% EU S",
+            "0 EX": "0% Exempt",
+            "np I": "23% EX S",
+        }
+
+        def parse_fa3_bill_xml(xml_content):
+            root = etree.fromstring(xml_content)
+
+            def get_value(node, xpath):
+                res_node = node.find(xpath)
+                return res_node.text if res_node is not None else None
+
+            invoice_node = root.find('{*}Fa')
+            vendor_node = root.find('{*}Podmiot1')
+
+            vendor_nip = get_value(vendor_node, '{*}DaneIdentyfikacyjne/{*}NIP')
+            vendor_name = get_value(vendor_node, '{*}DaneIdentyfikacyjne/{*}Nazwa')
+            vendor_country = get_value(vendor_node, '{*}Adres/{*}KodKraju')
+
+            invoice_date = get_value(invoice_node, '{*}P_1')
+            invoice_date_due = get_value(invoice_node, '{*}Platnosc/{*}TerminPlatnosci/{*}Termin')
+            invoice_number = get_value(invoice_node, '{*}P_2')
+            currency_code = get_value(invoice_node, '{*}KodWaluty')
+            move_line_nodes = invoice_node.findall("{*}FaWiersz")
+
+            lines = [
+                {
+                    'name': get_value(line_node, '{*}P_7') or '/',
+                    'uom_name': get_value(line_node, '{*}P_8A') or '',
+                    'quantity': float(get_value(line_node, '{*}P_8B') or 0.0),
+                    'price_unit': float(get_value(line_node, '{*}P_9A') or 0.0),
+                    'tax_name': get_value(line_node, '{*}P_12') or '',
+                }
+                for line_node in move_line_nodes
+            ]
+
+            return {
+                'vendor_nip': vendor_nip,
+                'vendor_name': vendor_name,
+                'vendor_country': vendor_country,
+                'invoice_date': invoice_date,
+                'invoice_date_due': invoice_date_due,
+                'invoice_number': invoice_number,
+                'currency_code': currency_code,
+                'lines': lines,
+            }
+
+        def create_ksef_bill(data):
+            partner = self.env['res.partner'].search(
+                [
+                    ('vat', 'like', data['vendor_nip']),
+                    *self.env['res.partner']._check_company_domain(self.env.company),
+                    '|',
+                    ('country_id.code', '=', data['vendor_country']),
+                    ('country_id', '=', False),
+                ], limit=1,
+            )
+            if not partner:
+                partner = self.env['res.partner'].create(
+                    {
+                        'name': data['vendor_name'],
+                        'vat': data['vendor_nip'],
+                        'country_id': self.env['res.country'].search([('code', '=', data['vendor_country'])]).id,
+                    },
+                )
+
+            currency = self.env['res.currency'].search([('name', '=', data['currency_code'])], limit=1)
+
+            move_vals = {
+                'move_type': 'in_invoice',
+                'partner_id': partner.id,
+                'invoice_date': data['invoice_date'],
+                'invoice_date_due': data['invoice_date_due'],
+                'ref': data['invoice_number'],
+                'currency_id': currency.id,
+                'invoice_line_ids': [],
+            }
+
+            for line in data['lines']:
+
+                tax_ids = []
+                if tax_name := p12_to_tax_map.get(line['tax_name']):
+                    tax_ids.append(
+                        Command.set(
+                            self.env['account.tax'].search(
+                                [
+                                    ('name', '=', tax_name),
+                                    ('type_tax_use', '=', 'purchase'),
+                                    *self.env['account.tax']._check_company_domain(self.env.company),
+                                ], limit=1,
+                            ).ids,
+                        ),
+                    )
+
+                move_vals['invoice_line_ids'].append(
+                    Command.create(
+                        {
+                            'name': line['name'],
+                            'quantity': line['quantity'],
+                            'price_unit': line['price_unit'],
+                            'tax_ids': tax_ids,
+                        }
+                    )
+                )
+
+            return self.create(move_vals)
+
+        return create_ksef_bill(parse_fa3_bill_xml(xml_content))
+
+    @api.model
+    def _cron_l10n_pl_edi_download_bills(self):
+        for company in self.env['res.company'].search([('l10n_pl_edi_access_token', '!=', False)]):
+            self.with_company(company)._l10n_pl_edi_download_bills_from_ksef()
+
+    @api.model
+    def _l10n_pl_edi_download_bills_from_ksef(self):
+
+        def handle_download_bills_from_ksef_error(error):
+            cron = self.env.ref('l10n_pl_edi.cron_l10n_pl_edi_ksef_download_bills')
+            if error.get('retry_after'):
+                delay = error.get('retry_after')
+                cron._trigger(at=fields.Datetime.now() + relativedelta(seconds=delay))
+
+            cron._add_progress()
+            raise UserError(error.get('message'))
+
+        service = KsefApiService(self.env.company)
+
+        last_processed_move = self.search([
+            ('l10n_pl_edi_number', '!=', False),
+            ('move_type', '=', 'in_invoice'),
+            *self._check_company_domain(self.env.company)
+        ], order='invoice_date DESC', limit=1)
+
+        if last_processed_move:
+            date_from = fields.Datetime.to_datetime(last_processed_move.invoice_date)
+        else:
+            date_from = fields.Datetime.now() - relativedelta(months=1)
+
+        query = {
+            'subjectType': 'Subject2',
+            'dateRange': {
+                'from': date_from.isoformat(),
+                'to': fields.Datetime.now().isoformat(),
+                'dateType': 'Invoicing',
+            },
+        }
+
+        # Rate Limiting of get_invoice_by_ksef_number
+        #
+        #     req/s  |  req/m  |  req/h
+        #   -----------------------------
+        #       8    |    16   |    64
+        #
+        # Page size shouldn't be more than 64.
+
+        page_offset = 0
+        page_size = 64
+
+        has_more = True
+
+        while has_more:
+
+            response = service.query_invoice_metadata(query, page_size, page_offset)
+
+            if response.get('error'):
+                handle_download_bills_from_ksef_error(response['error'])
+
+            invoices = response['invoices']
+            has_more = response['hasMore']
+
+            already_processed = set(self.env['account.move'].search([
+                ('l10n_pl_edi_number', 'in', [invoice['ksefNumber'] for invoice in invoices])
+            ]).mapped('l10n_pl_edi_number'))
+
+            to_process = [invoice for invoice in invoices if invoice['ksefNumber'] not in already_processed]
+
+            for invoice in to_process:
+                response = service.get_invoice_by_ksef_number(invoice['ksefNumber'])
+                if response.get('error'):
+                    handle_download_bills_from_ksef_error(response['error'])
+                bill = self._l10n_pl_edi_create_ksef_bill_from_xml(response['xml_content'])
+                bill.l10n_pl_edi_number = invoice['ksefNumber']
+
+            page_offset += 1
