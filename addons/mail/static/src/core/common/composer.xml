@@ -8,7 +8,7 @@
     <t t-set="normal" t-value="props.mode === 'normal'"/>
     <t t-set="extended" t-value="props.mode === 'extended'"/>
     <t t-set="actionsContainerClass" t-value="'o-mail-Composer-actions d-flex o-rounded-bubble'"/>
-    <div t-ref="root">
+    <div t-ref="root" t-on-click="onClick">
         <div class="o-mail-Composer d-grid flex-shrink-0 pt-0 position-relative"
                 t-att-class="{
                     'pb-2': extended and !props.composer.message,
@@ -71,7 +71,7 @@
                             'o-mobile': isMobileOS,
                             'ps-2': partitionedActions.other.length === 0,
                         }"/>
-                        <Wysiwyg t-if="composerService.htmlEnabled" class="'w-100 text-break overflow-auto'" config="this.wysiwygConfig" onLoad.bind="onLoadWysiwyg"/>
+                        <Wysiwyg t-if="(composerService.htmlEnabled or props.composer.recoveredFromFullComposer) and !state.isFullComposerOpen" class="'w-100 text-break overflow-auto'" config="this.wysiwygConfig" onLoad.bind="onLoadWysiwyg"/>
                         <t t-else="">
                                 <textarea class="o-mail-Composer-input o-mail-Composer-bg shadow-none overflow-auto o-scrollbar-thin o-discuss-text-body user-select-auto"
                                 t-att-class="inputClasses"
@@ -248,4 +248,18 @@
             <t t-esc="option.emoji.shortcodes.join(' ')"/>
         </em>
     </t>
+
+
+    <t t-name="mail.FullComposerRecoverDialog">
+        <Dialog size="'md'" title.translate="Message Style Recovery" contentClass="'o-bg-body'">
+            <p>A Message is being composed in the Full Composer.</p>
+            <p>This Message may contain formatting that can only be recovered in the Full Composer.</p>
+            <p>Would you like to recover the formatting and continue with the Full Composer?</p>
+            <t t-set-slot="footer">
+                <button class="btn btn-primary me-2" t-on-click="onClickFullRecover">Yes, continue with the Full Composer</button>
+                <button class="btn btn-secondary me-2" t-on-click="onClickTextRecover">No, recover the content without formatting</button>
+            </t>
+        </Dialog>
+    </t>
+
 </templates>
