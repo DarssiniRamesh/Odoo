@@ -88,7 +88,7 @@ class PaymentTransaction(models.Model):
         return message
 
     def _get_transaction_status_message(self, order=None):
-        """ Override of `payment` to add a custom message to `payment_custom` if message is empty.
+        """Override of `payment` to add a custom message to `payment_custom` if message is empty.
         :param sale.order order: The order linked to the transaction.
         """
         status_message = super()._get_transaction_status_message(order=order)

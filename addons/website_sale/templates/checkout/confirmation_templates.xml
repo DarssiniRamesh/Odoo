@@ -124,7 +124,7 @@
             >
                 <t t-out="tx_sudo._get_transaction_status_message(order=order)"/>
                 <t t-if="tx_sudo.provider_code == 'custom'">
-                    <div id="order_reference" t-if="order.reference" class="mt-2">
+                    <div id="order_reference" t-if="order.reference" class="mt-2 mb-3">
                         <b>Communication: </b><span t-out='order.reference'/>
                     </div>
                     <div t-if="tx_sudo.provider_id.sudo().qr_code">

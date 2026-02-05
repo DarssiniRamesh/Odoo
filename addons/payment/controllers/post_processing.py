@@ -67,7 +67,6 @@ class PaymentPostProcessing(http.Controller):
                     monitored_tx.id, e
                 )
         return {
-            'provider_code': monitored_tx.provider_code,
             'state': monitored_tx.state,
             'landing_route': monitored_tx.landing_route,
             'status_message': monitored_tx.state_message,

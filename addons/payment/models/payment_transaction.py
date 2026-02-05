@@ -513,13 +513,6 @@ class PaymentTransaction(models.Model):
             'state': self.state,
             'state_message': self.state_message,
         })
-        notification_channel = payment_utils.generate_notification_channel(self)
-        # Send notification that will trigger the postprocesing
-        self.env['bus.bus']._sendone(
-            notification_channel,
-            'PAYMENT_TRIGGER_POST_PROCESSING',
-            {},
-        )
 
         return processing_values
 
@@ -1057,6 +1050,14 @@ class PaymentTransaction(models.Model):
             'last_state_change': fields.Datetime.now(),
             'is_post_processed': False,  # Reset to allow post-processing again for other states.
         })
+        # Send a notification that will trigger the postprocesing if the tx reaches a final state.
+        for tx in txs_to_process:
+            final_states = tx.provider_id._get_final_states()
+            if tx.state in final_states:
+                notification_channel = payment_utils.generate_notification_channel(tx)
+                self.env['bus.bus']._sendone(
+                    notification_channel, 'PAYMENT_TRIGGER_POST_PROCESSING', {}
+                )
         return txs_to_process
 
     def _update_source_transaction_state(self):
@@ -1279,10 +1280,9 @@ class PaymentTransaction(models.Model):
         """
         return self.filtered(lambda t: t.state != 'draft').sorted()[:1]
 
-    def _get_transaction_status_message(self, order=None):
-        """ Get the status message relevant to the current transaction.
+    def _get_transaction_status_message(self, **_kwargs):
+        """Get the status message relevant to the current transaction.
 
-        :param sale.order order: order linked to the transaction.
         :return: status message of the transaction.
         :rtype: Markup
         """
