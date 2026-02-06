@@ -3,10 +3,10 @@ import { Thread } from "@mail/core/common/thread_model";
 import { patch } from "@web/core/utils/patch";
 
 const threadPatch = {
-    getFetchParams() {
+    getFetchParams({ env } = {}) {
         return {
-            ...super.getFetchParams(),
-            ...(this.inPortal ? { only_portal: true } : {}),
+            ...super.getFetchParams(...arguments),
+            ...(env?.inPortal ? { only_portal: true } : {}),
         };
     },
 };
