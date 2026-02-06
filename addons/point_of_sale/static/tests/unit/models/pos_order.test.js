@@ -113,7 +113,7 @@ test("updateLastOrderChange", async () => {
 
     order.updateLastOrderChange();
 
-    expect(order.prep_order_group_id.prep_order_ids.length).toBe(2);
+    expect(order.prep_order_ids.length).toBe(2);
     const prepLines = firstLine.prep_line_ids || [];
     const totalPrepQty = prepLines.reduce((sum, l) => sum + l.quantity - l.cancelled, 0);
     expect(totalPrepQty).toBe(originalQty + 2);
@@ -124,7 +124,7 @@ test("updateLastOrderChange", async () => {
     firstLine.setQuantity(1);
 
     order.updateLastOrderChange();
-    expect(order.prep_order_group_id.prep_order_ids.length).toBe(2);
+    expect(order.prep_order_ids.length).toBe(2);
     const totalPrepQtyAfterCancelled = prepLines.reduce(
         (sum, l) => sum + l.quantity - l.cancelled,
         0
