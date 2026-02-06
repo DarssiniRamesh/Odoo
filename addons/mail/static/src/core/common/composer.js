@@ -48,11 +48,28 @@ import { DropdownItem } from "@web/core/dropdown/dropdown_item";
 import { useComposerActions } from "@mail/core/common/composer_actions";
 import { ActionList } from "@mail/core/common/action_list";
 import { lastLeaf } from "@html_editor/utils/dom_traversal";
+import { Dialog } from "@web/core/dialog/dialog";
 
 const EDIT_CLICK_TYPE = {
     CANCEL: "cancel",
     SAVE: "save",
 };
+
+class FullComposerRecoverDialog extends Component {
+    static props = ["composer", "onClickFullRecover", "onClickTextRecover", "close?"];
+    static components = { Dialog };
+    static template = "mail.FullComposerRecoverDialog";
+
+    onClickFullRecover() {
+        this.props.onClickFullRecover();
+        this.props.close();
+    }
+
+    onClickTextRecover() {
+        this.props.onClickTextRecover();
+        this.props.close();
+    }
+}
 
 /**
  * @typedef {Object} Props
@@ -103,6 +120,7 @@ export class Composer extends Component {
 
     setup() {
         super.setup();
+        this.dialogService = useService("dialog");
         /** @type {import("@html_editor/editor").Editor} */
         this.editor = undefined;
         this.isMobileOS = isMobileOS();
@@ -234,6 +252,12 @@ export class Composer extends Component {
             },
             () => [this.props.composer.forceCursorMove]
         );
+        useEffect(
+            (recoveredFromFullComposer) => {
+                this.editor?.editable?.setAttribute("contenteditable", !recoveredFromFullComposer);
+            },
+            () => [this.props.composer.recoveredFromFullComposer]
+        );
         onMounted(() => {
             this.ref.el?.scrollTo({ top: 0, behavior: "instant" });
             if (!this.props.composer.composerText) {
@@ -307,6 +331,26 @@ export class Composer extends Component {
                 this.editor.shared.history.addStep();
             },
         };
+    }
+
+    onClick() {
+        if (!this.props.composer.recoveredFromFullComposer) {
+            return;
+        }
+        this.dialogService.add(
+            FullComposerRecoverDialog,
+            {
+                composer: this.props.composer,
+                onClickFullRecover: () => {
+                    this.onClickFullComposer();
+                    this.props.composer.recoveredFromFullComposer = false;
+                },
+                onClickTextRecover: () => {
+                    this.props.composer.recoveredFromFullComposer = false;
+                },
+            },
+            { context: this }
+        );
     }
 
     onClickCancelOrSaveEditText(ev) {
@@ -653,7 +697,6 @@ export class Composer extends Component {
                         onAccidentalDiscard: (isEmpty) => {
                             if (!isEmpty) {
                                 this.saveContent();
-                                this.restoreContent();
                             }
                         },
                     });
@@ -917,6 +960,7 @@ export class Composer extends Component {
             composerHtml,
             emailAddSignature,
             replyToMessageId,
+            fromFullComposer = composer.recoveredFromFullComposer,
         }) => {
             browser.localStorage.setItem(
                 composer.localId,
@@ -924,12 +968,17 @@ export class Composer extends Component {
                     emailAddSignature,
                     replyToMessageId,
                     composerHtml: isMarkup(composerHtml) ? ["markup", composerHtml] : composerHtml,
+                    fromFullComposer,
                 })
             );
+            if (fromFullComposer) {
+                this.restoreContent();
+            }
         };
         if (this.state.isFullComposerOpen) {
             this.fullComposerBus.trigger("SAVE_CONTENT", {
-                onSaveContent: saveContentToLocalStorage,
+                onSaveContent: (...args) =>
+                    saveContentToLocalStorage({ ...args[0], fromFullComposer: true }),
             });
         } else {
             saveContentToLocalStorage({
@@ -952,6 +1001,9 @@ export class Composer extends Component {
             return;
         }
         if (!isHtmlEmpty(config.composerHtml)) {
+            if (composer.thread && composer.thread?.model !== "discuss.channel") {
+                composer.recoveredFromFullComposer = config.fromFullComposer;
+            }
             composer.emailAddSignature = config.emailAddSignature;
             composer.composerHtml = config.composerHtml;
         }
