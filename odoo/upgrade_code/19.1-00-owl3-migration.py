@@ -351,6 +351,21 @@ def upgrade_usestate(file_manager, log_info, log_error):
         file_manager.print_progress(fileno, len(js_files))
 
 
+def upgrade_reactive(file_manager, log_info, log_error):
+    """Sub-task: Migrate reactive, ignoring comments."""
+    js_files = JSTooling.get_js_files(file_manager)
+
+    for fileno, file in enumerate(js_files, start=1):
+        try:
+            if not JSTooling.has_active_usage(file.content, 'reactive'):
+                continue
+            file.content = JSTooling.remove_import(file.content, 'reactive', '@odoo/owl')
+            file.content = JSTooling.add_import(file.content, 'reactive', '@web/owl2/utils')
+        except Exception as e:  # noqa: BLE001
+            log_error(file.path, e)
+        file_manager.print_progress(fileno, len(js_files))
+
+
 def upgrade(file_manager) -> str:
     """Main upgrade_code entry point."""
     collector = MigrationCollector(file_manager)
@@ -364,5 +379,6 @@ def upgrade(file_manager) -> str:
     collector.run_sub("Migrating useChildSubEnv", upgrade_usechildsubenv)
     collector.run_sub("Migrating useRef", upgrade_useref)
     collector.run_sub("Migrating useState", upgrade_usestate)
+    collector.run_sub("Migrating reactive", upgrade_reactive)
 
     collector.finalize()
