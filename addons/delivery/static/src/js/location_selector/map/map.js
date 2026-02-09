@@ -1,7 +1,7 @@
-import { useLayoutEffect } from "@web/owl2/utils";
+import { useLayoutEffect, useRef } from "@web/owl2/utils";
 /*global L*/
 
-import { Component, useRef } from '@odoo/owl';
+import { Component } from '@odoo/owl';
 import { renderToString } from '@web/core/utils/render';
 
 export class Map extends Component {
