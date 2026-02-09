@@ -1,6 +1,7 @@
 import { Plugin } from "@html_editor/plugin";
 import { getElementsWithOption } from "@html_builder/utils/utils";
 import { withSequence } from "@html_editor/utils/resource";
+import { isVisible } from "@web/core/utils/ui";
 
 /**
  * @typedef { Object } VisibilityShared
@@ -8,7 +9,6 @@ import { withSequence } from "@html_editor/utils/resource";
  * @property { VisibilityPlugin['toggleTargetVisibility'] } toggleTargetVisibility
  * @property { VisibilityPlugin['onOptionVisibilityUpdate'] } onOptionVisibilityUpdate
  * @property { VisibilityPlugin['hideElement'] } hideElement
- * @property { VisibilityPlugin['getInvisibleElements'] } getInvisibleElements
  */
 
 /**
@@ -28,7 +28,6 @@ export class VisibilityPlugin extends Plugin {
         "toggleTargetVisibility",
         "onOptionVisibilityUpdate",
         "hideElement",
-        "getInvisibleElements",
     ];
     /** @type {import("plugins").BuilderResources} */
     resources = {
@@ -38,6 +37,14 @@ export class VisibilityPlugin extends Plugin {
         clean_for_save_handlers: this.cleanForSaveVisibility.bind(this),
         on_snippet_dropped_handlers: this.onSnippetDropped.bind(this),
         on_restore_containers_handlers: (newTargetEl) => this.makeTargetVisible(newTargetEl),
+        is_eligible_for_shape_connection_predicates: (el) => {
+            const invisibleSelector = `.o_snippet_invisible, ${
+                this.config.isMobileView(this.editable)
+                    ? ".o_snippet_mobile_invisible"
+                    : ".o_snippet_desktop_invisible"
+            }`;
+            return isVisible(el) && !el.matches(invisibleSelector);
+        },
     };
 
     setup() {
@@ -211,14 +218,6 @@ export class VisibilityPlugin extends Plugin {
         this.dependencies.builderOptions.deactivateContainers();
         this.config.updateInvisibleElementsPanel();
         this.dependencies.disableSnippets.disableUndroppableSnippets();
-    }
-    getInvisibleElements() {
-        const invisibleSelector = `.o_snippet_invisible, ${
-            this.config.isMobileView(this.editable)
-                ? ".o_snippet_mobile_invisible"
-                : ".o_snippet_desktop_invisible"
-        }`;
-        return [...this.editable.querySelectorAll(invisibleSelector)];
     }
 }
 

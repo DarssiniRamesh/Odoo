@@ -89,6 +89,7 @@ export class DragAndDropPlugin extends Plugin {
         }),
         system_classes: ["o_draggable"],
         clean_for_save_handlers: this.cleanForSave.bind(this),
+        is_eligible_for_shape_connection_predicates: (el) => !el.matches(".oe_drop_clone"),
     };
 
     setup() {
