@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from "@web/owl2/utils";
 import {
     Component,
     markup,
@@ -5,9 +6,6 @@ import {
     onWillStart,
     onWillUnmount,
     onWillUpdateProps,
-    useEffect,
-    useRef,
-    useState,
 } from "@odoo/owl";
 import { getBundle } from "@web/core/assets";
 import { memoize } from "@web/core/utils/functions";
@@ -65,7 +63,7 @@ export class HtmlViewer extends Component {
             });
         } else {
             this.readonlyElementRef = useRef("readonlyContent");
-            useEffect(
+            useLayoutEffect(
                 () => {
                     this.processReadonlyContent(this.readonlyElementRef.el);
                 },
@@ -88,7 +86,7 @@ export class HtmlViewer extends Component {
                 }
                 return result;
             });
-            useEffect(
+            useLayoutEffect(
                 () => {
                     if (this.readonlyElementRef?.el) {
                         this.mountComponents();
