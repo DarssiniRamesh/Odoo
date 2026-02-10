@@ -281,29 +281,13 @@ class AccountEdiProxyClientUser(models.Model):
         self.ensure_one()
         processed_message_uuids = []
         for uuid, content in messages.items():
-            if uuid == 'error':
-                # this rare edge case can happen if the participant is not active on the proxy side
-                # in this case we can't get information about the invoices
-                moves = self.env['account.move']
-                log_message = self.env._("Peppol error: %s", content['message'])
-                bodies = {}
-                for move in uuid_to_record.values():
-                    moves |= move
-                    bodies[move.id] = log_message
-                moves.peppol_move_state = 'error'
-                moves._message_log_batch(bodies=bodies)
-                return processed_message_uuids
-
             move = uuid_to_record[uuid]
             if content.get('error'):
                 if content['error'].get('code') == 702:
                     # "Peppol request not ready" error:
                     # thrown when the IAP is still processing the message
                     continue
-                if content['error'].get('code') == 207:
-                    move._message_log(body=self.env._("Peppol error: The recipient does not accept this type of document."))
-                else:
-                    move._message_log(body=self.env._("Peppol error: %s", content['error'].get('data', {}).get('message') or content['error']['message']))
+                move._message_log(body=self.env._("Peppol error: %s", content['error'].get('data', {}).get('message') or content['error']['message']))
                 move.peppol_move_state = 'error'
                 processed_message_uuids.append(uuid)
                 continue
