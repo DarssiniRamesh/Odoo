@@ -105,3 +105,5 @@ class TestPosInvoiceConsolidation(TestPoSCommon, CommonPosTest):
 
         self.assertEqual(len(invoice_user2), 1, "User 2 should have one invoice")
         self.assertEqual(sum(orders_user2.mapped('amount_total')), invoice_user2.amount_total)
+
+        self.assertEqual(invoice_user2.review_state, 'reviewed', "There is no reason to have pos invoices in 'to_review' state, as pos only invoices after payment")
