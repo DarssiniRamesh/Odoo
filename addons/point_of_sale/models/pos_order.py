@@ -919,6 +919,7 @@ class PosOrder(models.Model):
             'invoice_line_ids': self._prepare_invoice_lines(move_type),
             'invoice_payment_term_id': invoice_payment_term_id,
             'invoice_cash_rounding_id': rounding_method.id,
+            'review_state': 'reviewed'
         }
         if is_single_order and self.refunded_order_id.account_move:
             vals['ref'] = _('Reversal of: %s', self.refunded_order_id.account_move.name)
