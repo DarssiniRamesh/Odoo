@@ -1435,9 +1435,9 @@ describe("Selection collapsed", () => {
                     `<p>ab</p>
                         <table><tbody>
                             <tr><td>cd</td><td>ef</td></tr>
-                            <tr><td>gh</td><td>ij</td></tr>
+                            <tr><td>gh</td><td>ij[]</td></tr>
                         </tbody></table>
-                        <p>[]kl</p>`
+                        <p>kl</p>`
                 ),
             });
         });
@@ -1460,6 +1460,30 @@ describe("Selection collapsed", () => {
                             <tr><td>gh</td><td>ij</td></tr>
                         </tbody></table>
                         <p>kl</p>`
+                ),
+            });
+        });
+
+        test("should move cursor to last table cell when backspace from blockquote", async () => {
+            await testEditor({
+                contentBefore: unformat(
+                    `<blockquote>
+                        <table><tbody>
+                            <tr><td>cd</td><td>ef</td></tr>
+                            <tr><td>gh</td><td>ij</td></tr>
+                        </tbody></table>
+                        []<br>
+                    </blockquote>`
+                ),
+                stepFunction: deleteBackward,
+                contentAfter: unformat(
+                    `<blockquote>
+                        <table><tbody>
+                            <tr><td>cd</td><td>ef</td></tr>
+                            <tr><td>gh</td><td>ij[]</td></tr>
+                        </tbody></table>
+                        <br>
+                    </blockquote>`
                 ),
             });
         });
