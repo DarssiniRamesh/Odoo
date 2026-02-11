@@ -26,11 +26,11 @@ import { selectElements } from "@html_editor/utils/dom_traversal";
  * }>} BackgroundShapeGroups
  * @typedef {((shapeGroups: BackgroundShapeGroups) => BackgroundShapeGroups | void)[]} background_shape_groups_providers
  * @typedef {((editingElement: HTMLElement) => HTMLElement)[]} background_shape_target_providers
+ * @typedef {((el: HTMLElement) => boolean)[]} is_eligible_for_shape_connection_predicates
  */
 
 export class BackgroundShapeOptionPlugin extends Plugin {
     static id = "backgroundShapeOption";
-    static dependencies = ["visibility"];
     /** @type {import("plugins").BuilderResources} */
     resources = {
         builder_actions: {
@@ -133,7 +133,10 @@ export class BackgroundShapeOptionPlugin extends Plugin {
             return;
         }
         const { originNextEl, originPreviousEl } = dragState;
-        const neighborShapeEls = this.getNeighborShapeEls(originPreviousEl, originNextEl);
+        const neighborShapeEls = this.getNeighborShapeEls({
+            previousElementSibling: originPreviousEl,
+            nextElementSibling: originNextEl,
+        });
         for (const neighborShapeEl of neighborShapeEls) {
             this.updateConnectionShapeColor(neighborShapeEl);
         }
@@ -159,7 +162,10 @@ export class BackgroundShapeOptionPlugin extends Plugin {
      */
     updateConnectionShapeColor(editingEl) {
         const { shape, colors } = this.getShapeData(editingEl);
-        if (!this.isShapeEligibleForComputation(shape, editingEl)) {
+        if (
+            !this.isShapeEligibleForComputation(shape, editingEl) ||
+            !editingEl.querySelector(":scope > .o_we_shape")
+        ) {
             return;
         }
         const newColors = this.getImplicitColors(editingEl, shape, colors);
@@ -187,11 +193,10 @@ export class BackgroundShapeOptionPlugin extends Plugin {
     isShapeEligibleForComputation(shapeName, editingEl) {
         return (
             this.isConnectionShape(shapeName) &&
-            editingEl.matches("[data-snippet]") &&
+            this.isEligibleForShapeConnection(editingEl) &&
             !editingEl.parentElement.closest("[data-snippet]") &&
             (isVisible(editingEl.querySelector(":scope > .o_we_shape")) ||
-                !editingEl.querySelector(":scope > .o_we_shape")) &&
-            this.isVisibleSnippet(editingEl)
+                !editingEl.querySelector(":scope > .o_we_shape"))
         );
     }
     isConnectionShape(shapeName) {
@@ -513,10 +518,7 @@ export class BackgroundShapeOptionPlugin extends Plugin {
         ) {
             return;
         }
-        const neighborShapeEls = this.getNeighborShapeEls(
-            editingElement["previousElementSibling"],
-            editingElement["nextElementSibling"]
-        );
+        const neighborShapeEls = this.getNeighborShapeEls(editingElement);
         for (const neighborShapeEl of [...neighborShapeEls, editingElement]) {
             this.updateConnectionShapeColor(neighborShapeEl);
         }
@@ -581,13 +583,7 @@ export class BackgroundShapeOptionPlugin extends Plugin {
         const shapeData = this.getShapeData(editingElement);
         const isYFlipped = shapeData.flip.includes("y");
         const elementSibling = isYFlipped ? "previousElementSibling" : "nextElementSibling";
-        let siblingEl = editingElement[elementSibling];
-        while (siblingEl) {
-            if (this.isVisibleSnippet(siblingEl)) {
-                return siblingEl;
-            }
-            siblingEl = siblingEl[elementSibling];
-        }
+        return this.nearestSiblingEligibleForShapeConnection(editingElement, elementSibling);
     }
     /**
      * Compute the luminance of a color.
@@ -631,37 +627,39 @@ export class BackgroundShapeOptionPlugin extends Plugin {
     /**
      * Returns the neighboring snippets that contains a shape element.
      *
-     * @param {HTMLElement | undefined} previousEl The previous element of the
-     * snippet.
-     * @param {HTMLElement | undefined} nextEl The next element of the snippet.
+     * @param {{previousElementSibling, nextElementSibling}} el The snippet element.
      * @returns {HTMLElement[]} List of neighboring shape elements.
      */
-    getNeighborShapeEls(previousEl, nextEl) {
-        const getBgShapedSnippetSiblingEl = (siblingEl, elementSibling) => {
-            while (siblingEl) {
-                if (this.isVisibleSnippet(siblingEl) && !siblingEl.matches(".oe_drop_clone")) {
-                    return siblingEl.dataset.oeShapeData ? siblingEl : null;
-                }
-                siblingEl = siblingEl[elementSibling];
-            }
-        };
-        const aboveShapeSnippetEl = previousEl
-            ? getBgShapedSnippetSiblingEl(previousEl, "previousElementSibling")
-            : undefined;
-        const underShapeSnippetEl = nextEl
-            ? getBgShapedSnippetSiblingEl(nextEl, "nextElementSibling")
-            : undefined;
-        return [aboveShapeSnippetEl, underShapeSnippetEl].filter(Boolean);
+    getNeighborShapeEls(el) {
+        return ["previousElementSibling", "nextElementSibling"]
+            .map((d) => this.nearestSiblingEligibleForShapeConnection(el, d))
+            .filter((sibling) => sibling?.dataset.oeShapeData);
     }
+
     /**
-     * Checks if an element is a snippet that is visible on the page and is not
-     * in the invisible panel
+     * The nearest sibling of `el` that `isEligibleForShapeConnection`
+     * @param {HTMLElement} el
+     * @param {"previousElementSibling" | "nextElementSibling"} direction
+     * @returns {HTMLElement | undefined}
+     */
+    nearestSiblingEligibleForShapeConnection(el, direction) {
+        let sibling = el[direction];
+        while (sibling && !this.isEligibleForShapeConnection(sibling)) {
+            sibling = sibling[direction];
+        }
+        return sibling;
+    }
+
+    /**
+     * Whether an element can be used for shape connection
      * @param {HTMLElement} el
      * @returns {Boolean}
      */
-    isVisibleSnippet(el) {
-        const invisibleEls = this.dependencies.visibility.getInvisibleElements();
-        return el.matches("[data-snippet]") && isVisible(el) && !invisibleEls.includes(el);
+    isEligibleForShapeConnection(el) {
+        return (
+            el.matches("[data-snippet]") &&
+            this.getResource("is_eligible_for_shape_connection_predicates").every((p) => p(el))
+        );
     }
 }
 
