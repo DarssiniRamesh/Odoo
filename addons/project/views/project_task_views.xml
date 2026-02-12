@@ -209,7 +209,7 @@
             <field name="path">tasks</field>
             <field name="res_model">project.task</field>
             <field name="view_mode">kanban,list,form,calendar,pivot,graph,activity</field>
-            <field name="domain">[('project_id', '=', active_id), ('has_template_ancestor', '=', False), ('has_project_template', '=', False)]</field>
+            <field name="domain">[('project_id', '=', active_id), ('has_template_ancestor', '=', False)]</field>
             <field name="context">{
                 'default_project_id': active_id,
                 'show_project_update': True,
