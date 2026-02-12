@@ -168,8 +168,8 @@ class BaseString(Field[str | typing.Literal[False]]):
                 raise ValidationError(record.env._(
                     "The non translatable content of the written value are not consistent: %s", value
                 ))
-        value.setdefault('en_US', cache_value_dict.get(lang, next(iter(cache_value_dict.values()))))
-        return PsycopgJson(value)
+        cache_value_dict.setdefault('en_US', cache_value_dict.get(lang, next(iter(cache_value_dict.values()))))
+        return PsycopgJson(cache_value_dict)
 
     def get_column_update(self, record):
         if self.translate:
