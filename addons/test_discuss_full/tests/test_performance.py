@@ -1338,7 +1338,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                     {"content": "😊", "message": last_message.id},
                 ],
                 "record_name": "general",
-                "res_id": 1,
+                "res_id": self.channel_general.id,
                 "scheduledDatetime": False,
                 "starred": False,
                 "subject": False,
