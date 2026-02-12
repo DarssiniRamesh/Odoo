@@ -44,7 +44,7 @@ from psycopg2.extras import Json
 
 from odoo.exceptions import AccessError, LockError, MissingError, ValidationError, UserError
 from odoo.tools import (
-    clean_context, format_list,
+    clean_context, config, format_list,
     frozendict, get_lang, OrderedSet,
     ormcache, partition, split_every, unique,
     SQL, sql, groupby,
@@ -2452,6 +2452,17 @@ class BaseModel(metaclass=MetaModel):
                     for field in sorted(self._fields.values(), key=lambda f: f.column_order)
                     if field.name != 'id' and field.store and field.column_type
                 ])
+                if True or config['test_enable']:
+                    # Randomize first sequence number to avoid having records
+                    # with similar ids when testing. For example, avoid having
+                    # first res_users and res_partner sharing the same id.
+                    # Just using the number of existing tables multiplied by a
+                    # prime.
+                    cr.execute("""
+                        SELECT setval(
+                            pg_get_serial_sequence(%s, 'id'),
+                            (SELECT count(*) * 17 FROM pg_tables))""",
+                        (self._table,))
 
             if self._parent_store:
                 if not sql.column_exists(cr, self._table, 'parent_path'):
