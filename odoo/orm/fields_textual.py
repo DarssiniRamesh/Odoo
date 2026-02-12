@@ -155,10 +155,14 @@ class BaseString(Field[str | typing.Literal[False]]):
         if not isinstance(value, dict):
             value = {lang: value}
         active_langs = record.env['res.lang']._get_active_by('code')
-        value = {k: v for k, v in value.items() if k in active_langs or k == 'en_US'}
-        if not value:
+        cache_value_dict = {
+            k: self.convert_to_cache(v, record)
+            for k, v in value.items()
+            if k in active_langs or k == 'en_US'
+        }
+        if not cache_value_dict:
+            _logger.warning("No translation in value %s for translated field %s", value, self.name)
             return None
-        cache_value_dict = {k: self.convert_to_cache(v, record) for k, v in value.items()}
         if callable(self.translate) and len(cache_value_dict) > 1:
             if len({self.get_trans_terms(value_)[1] for value_ in cache_value_dict.values()}) != 1:
                 raise ValidationError(record.env._(
@@ -400,17 +404,18 @@ class BaseString(Field[str | typing.Literal[False]]):
             return
         elif isinstance(value, dict):
             active_langs = records.env['res.lang']._get_active_by('code')
-            value = {k: v for k, v in value.items() if k in active_langs or k == 'en_US'}
-            if not value:
+            value_dict = {k: v for k, v in value.items() if k in active_langs or k == 'en_US'}
+            if not value_dict:
+                _logger.warning("No translation in value %s for translated field %s", value, self.name)
                 return
-            if len(value) == 1:
+            if len(value_dict) == 1:
                 # fallback to single language write
-                key, value = next(iter(value.items()))
-                return self.write(records.with_context(lang=key), value)
+                lang, value = next(iter(value_dict.items()))
+                return self.write(records.with_context(lang=lang), value)
             else:
-                if lang not in value:
-                    return self.write(records.with_context(lang=next(iter(value.keys()))), value)
-                cache_value_dict = {k: self.convert_to_cache(v, records) for k, v in value.items()}
+                if lang not in value_dict:
+                    return self.write(records.with_context(lang=next(iter(value_dict.keys()))), value_dict)
+                cache_value_dict = {k: self.convert_to_cache(v, records) for k, v in value_dict.items()}
                 cache_value = cache_value_dict[lang]
                 # force update all records
         else:
