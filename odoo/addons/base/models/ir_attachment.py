@@ -4,14 +4,18 @@ from __future__ import annotations
 import base64
 import contextlib
 import hashlib
+import io
 import logging
 import mimetypes
 import os
 import re
+import shutil
+import tempfile
 import typing
 import uuid
 import warnings
 from collections import defaultdict
+from collections.abc import Collection
 
 import psycopg2
 import werkzeug
@@ -33,9 +37,8 @@ from odoo.tools import (
 from odoo.tools.binary import BinaryValue, BinaryFile
 from odoo.tools.constants import PREFETCH_MAX
 from odoo.tools.mimetypes import (
-    MIMETYPE_HEAD_SIZE,
-    _olecf_mimetypes,
     fix_filename_extension,
+    guess_file_mimetype,
     guess_mimetype,
 )
 from odoo.tools.misc import limited_field_access_token
@@ -45,6 +48,7 @@ if typing.TYPE_CHECKING:
 
 _logger = logging.getLogger(__name__)
 SECURITY_FIELDS = ('res_model', 'res_id', 'create_uid', 'public', 'res_field')
+KEEP_COMPUTED_FIELDS = object()  # sentinel that cannot be given over RPC
 
 
 def condition_values(model, field_name, domain):
@@ -162,7 +166,7 @@ class IrAttachment(models.Model):
         return os.path.join(self._filestore(), path)
 
     @api.model
-    def _get_path(self, bin_data, sha):
+    def _get_path(self, file, sha):
         # scatter files across 256 dirs
         # we use '/' in the db (even on windows)
         fname = sha[:2] + '/' + sha
@@ -172,8 +176,10 @@ class IrAttachment(models.Model):
             os.makedirs(dirname, exist_ok=True)
 
         # prevent sha-1 collision
-        if os.path.isfile(full_path) and not self._same_content(bin_data, full_path):
-            raise UserError(_("The attachment collides with an existing file."))
+        if os.path.isfile(full_path):
+            with open(full_path, 'rb') as existing_file:
+                if not self._same_content(file, existing_file):
+                    raise UserError(_("The attachment collides with an existing file."))
         return fname, full_path
 
     @api.model
@@ -190,7 +196,7 @@ class IrAttachment(models.Model):
     @api.model
     def _file_write(self, bin_value, checksum):
         assert isinstance(self, IrAttachment)
-        fname, full_path = self._get_path(bin_value, checksum)
+        fname, full_path = self._get_path(io.BytesIO(bin_value), checksum)
         if not os.path.exists(full_path):
             try:
                 with open(full_path, 'wb') as fp:
@@ -360,7 +366,7 @@ class IrAttachment(models.Model):
             'db_datas': data or False,
         }
         if data and self._storage() != 'db':
-            values['store_fname'], _full_path = self._get_path(data, checksum)
+            values['store_fname'], _full_path = self._get_path(io.BytesIO(data), checksum)
             values['db_datas'] = False
         return values
 
@@ -372,18 +378,22 @@ class IrAttachment(models.Model):
         return hashlib.sha1(bin_data or b'').hexdigest()
 
     @api.model
-    def _same_content(self, bin_data, filepath):
-        BLOCK_SIZE = 1024
-        bin_data = memoryview(bin_data)
-        with open(filepath, 'rb') as fd:
-            i = 0
+    def _same_content(self, file1, file2):
+        try:
+            pos1 = file1.tell()
+            pos2 = file2.tell()
+            file1.seek(0)
+            file2.seek(0)
             while True:
-                data = fd.read(BLOCK_SIZE)
-                if data != bin_data[i * BLOCK_SIZE:(i + 1) * BLOCK_SIZE]:
+                chunk1 = file1.read(io.DEFAULT_BUFFER_SIZE)
+                chunk2 = file2.read(io.DEFAULT_BUFFER_SIZE)
+                if chunk1 != chunk2:
                     return False
-                if not data:
+                if not chunk1:
                     break
-                i += 1
+        finally:
+            file1.seek(pos1)
+            file2.seek(pos2)
         return True
 
     def _compute_mimetype(self, values):
@@ -791,16 +801,17 @@ class IrAttachment(models.Model):
         return res
 
     @api.model_create_multi
-    def create(self, vals_list):
+    def create(self, vals_list, *, _flags=()):
         record_tuple_set = set()
 
-        # remove computed field depending of datas
-        vals_list = [{
-            key: value
-            for key, value
-            in vals.items()
-            if key not in ('file_size', 'checksum', 'store_fname')
-        } for vals in vals_list]
+        if KEEP_COMPUTED_FIELDS not in _flags:
+            # remove computed field depending of datas
+            vals_list = [{
+                key: value
+                for key, value
+                in vals.items()
+                if key not in ('file_size', 'checksum', 'store_fname')
+            } for vals in vals_list]
         checksum_raw_map = {}
 
         for values in vals_list:
@@ -892,9 +903,31 @@ class IrAttachment(models.Model):
         ]).unlink()
         self.env.registry.clear_cache('assets')
 
-    def _from_request_file(self, file, *, mimetype, **vals):
+    def _from_path(self, path: str, **create_vals):
+        """ Create an attachment out of a file on the filesystem. """
+        if 'mimetype' not in create_vals:
+            e = "missing mandatory mimetype"
+            raise ValueError(e)
+
+        computed_fields = {}
+        sha1 = hashlib.sha1()
+        with open(path, 'rb') as file:
+            while chunk := file.read(io.DEFAULT_BUFFER_SIZE):
+                sha1.update(chunk)
+            computed_fields['filesize'] = file.tell()
+            computed_fields['checksum'] = sha1.hexdigest()
+            computed_fields['store_fname'], full_path = (
+                self._get_path(file, computed_fields['checksum']))
+
+        # The order of the following lines matters!
+        attach = self.create([create_vals | computed_fields], _flags=(KEEP_COMPUTED_FIELDS,))
+        self._mark_for_gc(attach.store_fname)
+        shutil.copyfile(path, full_path)
+        os.chmod(full_path, 0o664)
+
+    def _from_request_file(self, file, *, mimetype, **create_vals):
         """
-        Create an attachment out of a request file
+        Create an attachment out of a request file.
 
         :param file: the request file
         :param str mimetype:
@@ -908,29 +941,49 @@ class IrAttachment(models.Model):
               mimetype to the given value, it adds the corresponding
               file extension at the end of the filename unless the
               filename already had a valid extension.
+        :param dict vals: values for create
         """
+        computed_fields = {'type': 'binary'}
         if mimetype == 'TRUST':
-            mimetype = file.content_type
-            filename = file.filename
+            computed_fields['mimetype'] = file.content_type
+            if 'name' not in create_vals:
+                computed_fields['name'] = file.filename
         elif mimetype == 'GUESS':
-            head = file.read(MIMETYPE_HEAD_SIZE)
-            file.seek(-len(head), 1)  # rewind
-            mimetype = guess_mimetype(head)
-            filename = fix_filename_extension(file.filename, mimetype)
-            if mimetype in ('application/zip', *_olecf_mimetypes):
-                mimetype = mimetypes.guess_type(filename)[0]
+            pass  # below
         elif all(mimetype.partition('/')):
-            filename = fix_filename_extension(file.filename, mimetype)
+            computed_fields['mimetype'] = mimetype
+            computed_fields['name'] = fix_filename_extension(
+                create_vals.get('name', file.filename), mimetype)
         else:
-            raise ValueError(f'{mimetype=}')
+            e = f"neither a mimetype nor {'TRUST'!r} nor {'GUESS'!r}: {mimetype!r}"
+            raise ValueError(e)
 
-        return self.create({
-            'name': filename,
-            'type': 'binary',
-            'raw': file.read(),  # load the entire file in memory :(
-            'mimetype': mimetype,
-            **vals,
-        })
+        upload_dir = self._full_path('upload')
+        os.makedirs(upload_dir, 0o700, exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=upload_dir, suffix='.part') as tmp:
+            sha1 = hashlib.sha1()
+            while chunk := file.read(io.DEFAULT_BUFFER_SIZE):  # TODO: odoo.http.server.RECV_SIZE
+                sha1.update(chunk)
+                tmp.write(chunk)
+            tmp.flush()
+            computed_fields['checksum'] = sha1.hexdigest()
+            computed_fields['file_size'] = tmp.tell()
+            if mimetype == 'GUESS':
+                computed_fields['mimetypes'] = guess_file_mimetype(tmp.name)
+                computed_fields['name'] = fix_filename_extension(
+                    create_vals.get('name', file.filename),
+                    computed_fields['mimetypes'])
+            tmp.seek(0)
+            computed_fields['store_fname'], full_path = (
+                self._get_path(tmp, computed_fields['checksum']))
+
+            # The order of the following lines matters!
+            attach = self.create([create_vals | computed_fields], _flags=(KEEP_COMPUTED_FIELDS,))
+            self._mark_for_gc(attach.store_fname)
+            os.chmod(tmp.name, 0o664)
+            os.rename(tmp.name, full_path)
+
+        return attach
 
     def _to_binary_value(self) -> BinaryValueAttachment:
         """ BinaryValue from the attachment. """
