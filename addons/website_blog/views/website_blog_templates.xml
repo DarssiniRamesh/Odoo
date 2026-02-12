@@ -30,9 +30,10 @@ list of filtered posts (by date or tag).
         head="head">
 
         <!-- Check for active options: the stored value may be used in sub-templates too  -->
-        <t t-set="opt_blog_cards_design" t-value="is_view_active('website_blog.opt_blog_cards_design')"/>
-        <t t-set="opt_blog_promoted_post" t-value="is_view_active('website_blog.opt_blog_promoted_post')"/>
         <t t-set="opt_blog_split_grid_view" t-value="is_view_active('website_blog.opt_blog_split_grid_view')"/>
+        <t t-set="opt_blog_bordered_grid_view" t-value="is_view_active('website_blog.opt_blog_bordered_grid_view')"/>
+        <t t-set="opt_blog_cards_design" t-value="is_view_active('website_blog.opt_blog_cards_design') and not opt_blog_split_grid_view and not opt_blog_bordered_grid_view"/>
+        <t t-set="opt_blog_promoted_post" t-value="is_view_active('website_blog.opt_blog_promoted_post')"/>
         <t t-set="opt_blog_simple_list_view" t-value="is_view_active('website_blog.opt_blog_simple_list_view')"/>
         <t t-set="opt_blog_compact_list_view" t-value="is_view_active('website_blog.opt_blog_compact_list_view')"/>
         <t t-set="opt_blog_list_view" t-value="is_view_active('website_blog.opt_blog_list_view')"/>
@@ -66,7 +67,7 @@ list of filtered posts (by date or tag).
         </div>
 
         <section id="o_wblog_index_content">
-            <div t-attf-class="pt-4 pb-5 #{(opt_blog_fullwidth or opt_blog_split_grid_view) and 'container-fluid' or 'container'} #{opt_blog_split_grid_view and 'gx-0' or ''}">
+            <div t-attf-class="#{(opt_blog_fullwidth or opt_blog_split_grid_view) and 'container-fluid' or 'container'} #{opt_blog_split_grid_view and 'gx-0' or ''}">
                 <div t-if="original_search and posts" class="alert alert-warning mt8">
                     No results found for '<span t-out="original_search"/>'. Showing results for '<span t-out="search"/>'.
                 </div>
@@ -77,7 +78,7 @@ list of filtered posts (by date or tag).
                         <t t-call="website_blog.posts_loop"
                             posts_list_show_parent_blog="posts_list_show_parent_blog"/>
 
-                        <t t-call="website.pager" classname.f="justify-content-center" extraLinkClass.f="post_link" />
+                        <t t-call="website.pager" classname.f="justify-content-center py-4" extraLinkClass.f="post_link" />
                     </div>
                 </div>
             </div>
@@ -196,6 +197,11 @@ list of filtered posts (by date or tag).
     Display posts in a split layout with sticky left column and scrollable right grid
 -->
 <template id="opt_blog_split_grid_view" name="Split Grid View" inherit_id="website_blog.blog_post_short" active="False"/>
+
+<!-- (Option) Blog: Show Posts in bordered grid-view
+    Display posts in a grid with borders around each post
+-->
+<template id="opt_blog_bordered_grid_view" name="Bordered Grid View" inherit_id="website_blog.blog_post_short" active="False"/>
 
 <template id="opt_blog_fullwidth" name="Full Width" inherit_id="website_blog.blog_post_short" active="False"/>
 

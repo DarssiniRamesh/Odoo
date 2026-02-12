@@ -32,6 +32,17 @@
     // ==============================================
 
     #o_wblog_posts_loop {
+        &:has(.o_wblog_bordered_grid_container) {
+            --o-border-color: #{$gray-300};
+            --border-color: #{$gray-300};
+        }
+        
+        @at-root {
+            .o_wblog_bordered_grid_nav {
+                --o-border-color: #{$gray-300};
+                --border-color: #{$gray-300};
+            }
+        }
 
         .o_wblog_author_avatar {
             --Avatar-size: 1.5rem;
@@ -71,6 +82,10 @@
                     flex-direction: row-reverse !important;
                 }
             }
+        }
+
+        div:has(.o_wblog_bordered_grid_container) {
+            box-shadow: inset -1px -1px 0 0px $border-color;
         }
     }
 
