@@ -474,3 +474,25 @@ class StockGenerateCommon(TransactionCase):
             {'quantity': 1, 'lot_name': self.product_serial.lot_sequence_id.get_next_char(first_num + 8)},
             {'quantity': 1, 'lot_name': self.product_serial.lot_sequence_id.get_next_char(first_num + 9)},
         ])
+
+    def test_lots_generation_on_product_with_no_lot_sequence(self):
+        product = self.product_serial
+        product.write({'tracking': 'lot', 'lot_sequence_id': False})
+        lines = self.env['stock.move'].action_generate_lot_line_vals({
+                'default_tracking': 'lot',
+                'default_product_id': product.id,
+                'default_location_dest_id': self.location_dest.id,
+                'default_quantity': 1,
+            }, "generate", "lot01", 4, "test")
+        self.assertTrue(lines)
+
+    def test_lots_generation_on_product_with_zero_quantity(self):
+        product = self.product_serial
+        product.tracking = 'lot'
+        line_vals = self.env['stock.move'].action_generate_lot_line_vals({
+                'default_tracking': 'lot',
+                'default_product_id': product.id,
+                'default_location_dest_id': self.location_dest.id,
+                'default_quantity': 0,
+            }, "generate", "", 3, "test")
+        self.assertListEqual(line_vals, [])
