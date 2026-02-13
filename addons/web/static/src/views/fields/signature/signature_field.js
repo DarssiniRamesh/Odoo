@@ -23,6 +23,7 @@ export class SignatureField extends Component {
         type: "signature",
     };
 
+<<<<<<< d7311a4cddadf2c6e8f1df46da41ec7c82c630a7
     get defaultName() {
         const { fullName, record } = this.props;
         let defaultName = "";
@@ -36,6 +37,23 @@ export class SignatureField extends Component {
             }
         }
         return defaultName || "";
+||||||| feb3cd520d7a736996621f7765184edca6ac390c
+    setup() {
+        this.displaySignatureRatio = 3;
+
+        this.dialogService = useService("dialog");
+        this.state = useState({
+            isValid: true,
+        });
+=======
+    setup() {
+        this.displaySignatureRatio = 3;
+        this.notification = useService("notification");
+        this.dialogService = useService("dialog");
+        this.state = useState({
+            isValid: true,
+        });
+>>>>>>> c3c75e507b8e8a5ce22f2c708096af857250e1bf
     }
 
     get rawCacheKey() {
