@@ -1,5 +1,5 @@
 declare module "plugins" {
-    import { clean_for_save_processors, normalize_handlers, start_edition_handlers } from "@html_editor/editor";
+    import { clean_for_save_processors, normalize_processors, start_edition_handlers } from "@html_editor/editor";
     import { Plugin } from "@html_editor/plugin";
     import { ResourceWithSequence } from "@html_editor/utils/resource";
 
@@ -153,7 +153,7 @@ declare module "plugins" {
         input_handlers: input_handlers;
         layout_geometry_change_handlers: layout_geometry_change_handlers;
         mount_component_handlers: mount_component_handlers;
-        normalize_handlers: normalize_handlers;
+        normalize_processors: normalize_processors;
         on_added_media_handlers: on_added_media_handlers;
         on_image_saved_handlers: on_image_saved_handlers;
         on_image_updated_handlers: on_image_updated_handlers;
