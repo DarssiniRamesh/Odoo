@@ -3,8 +3,8 @@
 
     <t t-name="web.Breadcrumbs">
         <t t-set="currentBreadcrumbs" t-value="props.breadcrumbs.slice(-1)"/>
-        <t t-set="visiblePathBreadcrumbs" t-value="props.breadcrumbs.slice(-3, -1)"/>
-        <t t-set="collapsedBreadcrumbs" t-value="props.breadcrumbs.slice(0, -3).reverse()"/>
+        <t t-set="visiblePathBreadcrumbs" t-value="props.breadcrumbs.slice(-2, -1)"/>
+        <t t-set="collapsedBreadcrumbs" t-value="props.breadcrumbs.slice(0, -2).reverse()"/>
         <t t-set="breadcrumb" t-value="currentBreadcrumbs[0] || {}"/>
 
         <div t-if="collapsedBreadcrumbs.length || visiblePathBreadcrumbs.length" class="o_breadcrumb d-flex flex-row flex-md-column align-self-stretch justify-content-between min-w-0">
