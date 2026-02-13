@@ -14,6 +14,7 @@ import tempfile
 import typing
 import uuid
 import warnings
+import weakref
 from collections import defaultdict
 from collections.abc import Collection
 
@@ -34,7 +35,7 @@ from odoo.tools import (
     split_every,
     str2bool,
 )
-from odoo.tools.binary import BinaryValue, BinaryFile
+from odoo.tools.binary import BinaryFile, BinaryValue
 from odoo.tools.constants import PREFETCH_MAX
 from odoo.tools.mimetypes import (
     fix_filename_extension,
@@ -905,16 +906,15 @@ class IrAttachment(models.Model):
 
     def _from_path(self, path: str, **create_vals):
         """ Create an attachment out of a file on the filesystem. """
-        if 'mimetype' not in create_vals:
-            e = "missing mandatory mimetype"
-            raise ValueError(e)
-
         computed_fields = {}
+        if 'name' not in create_vals:
+            computed_fields['name'] = os.path.basename(path)
+
         sha1 = hashlib.sha1()
         with open(path, 'rb') as file:
             while chunk := file.read(io.DEFAULT_BUFFER_SIZE):
                 sha1.update(chunk)
-            computed_fields['filesize'] = file.tell()
+            computed_fields['file_size'] = file.tell()
             computed_fields['checksum'] = sha1.hexdigest()
             computed_fields['store_fname'], full_path = (
                 self._get_path(file, computed_fields['checksum']))
@@ -925,63 +925,106 @@ class IrAttachment(models.Model):
         shutil.copyfile(path, full_path)
         os.chmod(full_path, 0o664)
 
-    def _from_request_file(self, file, *, mimetype, **create_vals):
+        return attach
+
+    def _from_request_file(
+        self,
+        file,
+        *,
+        name: str | typing.Literal[False] = False,
+        mimetype: str | typing.Literal['TRUST', 'GUESS', False] = False,  # noqa: PYI051
+        **create_vals,
+    ):
         """
         Create an attachment out of a request file.
 
         :param file: the request file
-        :param str mimetype:
-            * "TRUST" to use the mimetype and file extension from the
-              request file with no verification.
-            * "GUESS" to determine the mimetype and file extension on
-              the file's content. The determined extension is added at
-              the end of the filename unless the filename already had a
-              valid extension.
-            * a mimetype in format "{type}/{subtype}" to force the
-              mimetype to the given value, it adds the corresponding
-              file extension at the end of the filename unless the
-              filename already had a valid extension.
-        :param dict vals: values for create
+        :param name: the name for the attachment. When no name is given
+            it uses the request filename and sanitize it according to
+            ``mimetype``:
+
+            ``"TRUST"``
+                Use the filename as-is. For internal users.
+
+            ``"GUESS"``
+                Add the guessed file extension shall the filename
+                doesn't end with an equivalent extension already. For
+                portal users.
+
+            A mimetype as ``"{type}/{subtype}"``
+                Add a file extension corresponding to the given mimetype
+                shall the filename doesn't end with an equivalent
+                extension already.
+
+            ``False``, ``None``
+                Invalid case. ``name`` is mandatory.
+        :param mimetype: the mimetype of the request file, ``"TRUST"``
+            and ``"GUESS"`` are sentinel values and are replaced as
+            follow:
+
+            ``"TRUST"``
+                Use the mimetype provided with the request file. For
+                internal users.
+
+            ``"GUESS"``
+                Determine the mimetype from the file's content. For
+                portal users.
+        :param create_vals: other values for create
         """
-        computed_fields = {'type': 'binary'}
+        computed_fields = {'type': 'binary', 'name': name}
         if mimetype == 'TRUST':
-            computed_fields['mimetype'] = file.content_type
-            if 'name' not in create_vals:
+            computed_fields['mimetype'] = file.content_type or False
+            if not name:
                 computed_fields['name'] = file.filename
         elif mimetype == 'GUESS':
-            pass  # below
+            pass  # below %%
+        elif not mimetype:
+            pass  # default to create(), name is mandatory in this case
         elif all(mimetype.partition('/')):
             computed_fields['mimetype'] = mimetype
-            computed_fields['name'] = fix_filename_extension(
-                create_vals.get('name', file.filename), mimetype)
+            if not name:
+                computed_fields['name'] = fix_filename_extension(
+                    file.filename, mimetype)
         else:
             e = f"neither a mimetype nor {'TRUST'!r} nor {'GUESS'!r}: {mimetype!r}"
             raise ValueError(e)
 
         upload_dir = self._full_path('upload')
         os.makedirs(upload_dir, 0o700, exist_ok=True)
-        with tempfile.NamedTemporaryFile(dir=upload_dir, suffix='.part') as tmp:
+        with tempfile.NamedTemporaryFile(
+            dir=upload_dir,
+            suffix='.part',
+            delete=False,  # don't delete the file if it is moved in the filestore
+        ) as file_upload:
+            delete_on_error = weakref.finalize(  # only delete it in case of error
+                file_upload, os.unlink, file_upload.name)
+
             sha1 = hashlib.sha1()
-            while chunk := file.read(io.DEFAULT_BUFFER_SIZE):  # TODO: odoo.http.server.RECV_SIZE
+            while chunk := file.read(io.DEFAULT_BUFFER_SIZE):
                 sha1.update(chunk)
-                tmp.write(chunk)
-            tmp.flush()
+                file_upload.write(chunk)
+            file_upload.flush()
             computed_fields['checksum'] = sha1.hexdigest()
-            computed_fields['file_size'] = tmp.tell()
-            if mimetype == 'GUESS':
-                computed_fields['mimetypes'] = guess_file_mimetype(tmp.name)
-                computed_fields['name'] = fix_filename_extension(
-                    create_vals.get('name', file.filename),
-                    computed_fields['mimetypes'])
-            tmp.seek(0)
+            computed_fields['file_size'] = file_upload.tell()
+            if mimetype == 'GUESS':  # here %%
+                # guess_file_mimetype is more potent than guess_mimetype
+                computed_fields['mimetypes'] = guess_file_mimetype(file_upload.name)
+                if not name:
+                    computed_fields['name'] = fix_filename_extension(
+                        file.filename, computed_fields['mimetypes'])
             computed_fields['store_fname'], full_path = (
-                self._get_path(tmp, computed_fields['checksum']))
+                self._get_path(file_upload, computed_fields['checksum']))
 
             # The order of the following lines matters!
-            attach = self.create([create_vals | computed_fields], _flags=(KEEP_COMPUTED_FIELDS,))
+            attach = self.create(
+                [create_vals | computed_fields],
+                _flags=(KEEP_COMPUTED_FIELDS,),
+            )
             self._mark_for_gc(attach.store_fname)
-            os.chmod(tmp.name, 0o664)
-            os.rename(tmp.name, full_path)
+            os.chmod(file_upload.name, 0o664)
+            with contextlib.suppress(FileExistsError):
+                os.rename(file_upload.name, full_path)
+                delete_on_error.detach()  # cancel the os.unlink above
 
         return attach
 
