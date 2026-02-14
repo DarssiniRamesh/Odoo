@@ -125,20 +125,20 @@ class TestStandardPerformance(UtilPerf):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.env['res.users'].browse(2).image_1920 = PNG_B64
+        cls.env.ref('base.user_admin').image_1920 = PNG_B64
 
     @mute_logger('odoo.http')
     def test_10_perf_sql_img_controller(self):
         self.authenticate('demo', 'demo')
         # not published user, get the not found image placeholder
-        self.assertEqual(self.env['res.users'].sudo().browse(2).website_published, False)
+        self.assertEqual(self.env.ref('base.user_admin').sudo().website_published, False)
         url = '/web/image/res.users/2/image_256'
         self.assertEqual(self._get_url_hot_query(url), 7)
 
     @mute_logger('odoo.http')
     def test_11_perf_sql_img_controller(self):
         self.authenticate('demo', 'demo')
-        self.env['res.users'].sudo().browse(2).website_published = True
+        self.env.ref('base.user_admin').sudo().website_published = True
         url = '/web/image/res.users/2/image_256'
         select_tables_perf = {
             'orm_signaling_registry': 1,
@@ -176,7 +176,7 @@ class TestWebsitePerformanceCommon(UtilPerf):
 
     def _create_page_with_menu(self, url):
         name = url[1:]
-        website = self.env['website'].browse(1)
+        website = self.env.ref('website.default_website')
         page = self.env['website.page'].create({
             'url': url,
             'name': name,
