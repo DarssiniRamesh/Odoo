@@ -29,12 +29,12 @@ class TestPeppolMessage(TestAccountMoveSendCommon, MailCommon):
         cls.env['ir.config_parameter'].sudo().set_str('account_peppol.edi.mode', 'test')
         cls.mocked_incoming_invoice_fname = 'incoming_invoice'
 
-        cls.env.company.write({
-            'country_id': cls.env.ref('base.be').id,
-            'peppol_eas': '0208',
-            'peppol_endpoint': '0477472701',
-            'account_peppol_proxy_state': 'receiver',
-        })
+        cls.env.company = cls._create_company(
+            country_id=cls.env.ref('base.be').id,
+            peppol_eas='0208',
+            peppol_endpoint='0477472701',
+            account_peppol_proxy_state= 'receiver',
+        )
 
         edi_identification = cls.env['account_edi_proxy_client.user']._get_proxy_identification(cls.env.company, 'peppol')
         cls.private_key = cls.env['certificate.key'].create({
