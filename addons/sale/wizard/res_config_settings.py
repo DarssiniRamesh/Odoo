@@ -59,6 +59,16 @@ class ResConfigSettings(models.TransientModel):
         readonly=False)
     downpayment_account_id = fields.Many2one(related='company_id.downpayment_account_id', readonly=False)
 
+    sale_order_product_mode = fields.Selection(
+        selection=[
+            ('mandatory', "Product (mandatory)"),
+            ('free_text', "Free text (optional product)"),
+        ],
+        string="Product vs Free Text",
+        compute='_compute_sale_order_product_mode',
+        inverse='_inverse_sale_order_product_mode',
+    )
+
     # Modules
     module_delivery = fields.Boolean("Delivery Methods")
     module_delivery_bpost = fields.Boolean("bpost Connector")
@@ -81,6 +91,18 @@ class ResConfigSettings(models.TransientModel):
     module_sale_pdf_quote_builder = fields.Boolean("PDF Quote builder")
     module_sale_product_matrix = fields.Boolean("Sales Grid Entry")
     module_sale_shopee = fields.Boolean("Shopee Sync")
+
+    #=== COMPUTE METHODS ===#
+
+    def _compute_sale_order_product_mode(self):
+        view = self.env.ref('sale.view_order_form_free_text', raise_if_not_found=False)
+        is_free_text = view.active if view else False
+        self.sale_order_product_mode = 'free_text' if is_free_text else 'mandatory'
+
+    def _inverse_sale_order_product_mode(self):
+        view = self.env.ref('sale.view_order_form_free_text', raise_if_not_found=False)
+        if view:
+            view.active = self.sale_order_product_mode == 'free_text'
 
     #=== ONCHANGE METHODS ===#
 

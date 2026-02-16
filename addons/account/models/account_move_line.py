@@ -1104,12 +1104,12 @@ class AccountMoveLine(models.Model):
         if self.move_id.is_sale_document(include_receipts=True):
             # Out invoice.
             filtered_taxes_id = self.product_id.taxes_id.filtered_domain(company_domain)
-            tax_ids = filtered_taxes_id or self.account_id.tax_ids.filtered(lambda tax: tax.type_tax_use == 'sale')
+            tax_ids = filtered_taxes_id or self.account_id.tax_ids.filtered(lambda tax: tax.type_tax_use == 'sale') or self.company_id.account_sale_tax_id
 
         elif self.move_id.is_purchase_document(include_receipts=True):
             # In invoice.
             filtered_supplier_taxes_id = self.product_id.supplier_taxes_id.filtered_domain(company_domain)
-            tax_ids = filtered_supplier_taxes_id or self.account_id.tax_ids.filtered(lambda tax: tax.type_tax_use == 'purchase')
+            tax_ids = filtered_supplier_taxes_id or self.account_id.tax_ids.filtered(lambda tax: tax.type_tax_use == 'purchase') or self.company_id.account_purchase_tax_id
 
         elif self.env.context.get('account_default_taxes'):
             tax_ids = self.account_id.tax_ids
