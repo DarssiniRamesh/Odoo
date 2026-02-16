@@ -180,6 +180,22 @@ export class CheckIdentity {
                     // fetch`. This is a false positive.
             }
         });
+
+        // Patch RPC to replay it automatically when the identity is verified
+        const _this = this;  // Capture checkIdentity instance
+        const originalRpc = rpc._rpc;
+
+        rpc._rpc = async function (...args) {
+            try {
+                return await originalRpc(...args);
+            } catch (error) {
+                if (error.data?.name !== "odoo.http.session.CheckIdentityException") {
+                    throw error;
+                }
+                await _this.run(false);
+                return await originalRpc(...args);
+            }
+        };
     }
 
     async getFingerprint() {
@@ -262,17 +278,20 @@ export class CheckIdentity {
         this.channel.postMessage("identityChecked");
     }
 
-    async run() {
+    async run(reload = true) {
         if (!this.started) {
             this.dialogService.add(CheckIdentityDialog);
         }
         // Empty the current view, to not let any confidential data displayed
         // not even inspecting the dom or through the console using Javascript.
-        this.env.services.action && this.env.bus.trigger("ACTION_MANAGER:UPDATE", {});
+        if (reload) {
+            this.env.services.action && this.env.bus.trigger("ACTION_MANAGER:UPDATE", {});
+        }
         await new Promise((resolve) => {
             this.bus.addEventListener("identityChecked", resolve, { once: true });
         });
         // Reload the view to display back the data that was displayed before.
+        if (!reload) return;
         if (this.env.services.action) {
             if (this.env.services.action.currentController) {
                 this.env.services.action.doAction("soft_reload");
