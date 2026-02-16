@@ -91,7 +91,7 @@ import { closestElement } from "@html_editor/utils/dom_traversal";
  * @typedef {((el: HTMLElement) => boolean)[]} keep_overlay_options
  */
 /**
- * @typedef {((arg: { el: HTMLElement, reasons: [] }) => void)[]} clone_disabled_reason_providers
+ * @typedef {((arg: { el: HTMLElement, reasons: [] }) => void)[]} clone_disabled_reason_processors
  *
  * Appends new reasons to the `reasons` array given as a parameter.
  *
@@ -102,7 +102,7 @@ import { closestElement } from "@html_editor/utils/dom_traversal";
  *     }
  */
 /**
- * @typedef {((arg: { el: HTMLElement, reasons: [] }) => void)[]} remove_disabled_reason_providers
+ * @typedef {((arg: { el: HTMLElement, reasons: [] }) => void)[]} remove_disabled_reason_processors
  *
  * Appends new reasons to the `reasons` array given as a parameter.
  *
@@ -526,13 +526,13 @@ export class BuilderOptionsPlugin extends Plugin {
 
     getRemoveDisabledReason(el) {
         const reasons = [];
-        this.dispatchTo("remove_disabled_reason_providers", { el, reasons });
+        this.dispatchTo("remove_disabled_reason_processors", { el, reasons });
         return reasons.length ? reasons.join(" ") : undefined;
     }
 
     getCloneDisabledReason(el) {
         const reasons = [];
-        this.dispatchTo("clone_disabled_reason_providers", { el, reasons });
+        this.dispatchTo("clone_disabled_reason_processors", { el, reasons });
         return reasons.length ? reasons.join(" ") : undefined;
     }
 
