@@ -7,8 +7,10 @@ class HrPayrollStructureType(models.Model):
 
     name = fields.Char('Salary Structure Type')
     default_resource_calendar_id = fields.Many2one(
-        'resource.calendar', 'Working Hours',
-        default=lambda self: self.env.company.resource_calendar_id)
+        'resource.calendar',
+        string='Working Hours',
+        default=lambda self: self.env.company.resource_calendar_id,
+        domain="['|', ('company_id', '=', False), ('company_id.partner_id.country_id', '=', country_id)]")
     country_id = fields.Many2one(
         'res.country',
         string='Country',
