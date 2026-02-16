@@ -1470,7 +1470,7 @@ test("can quickly add emoji with ':' keyword", async () => {
     await contains(".o-mail-Composer-suggestionList .o-open");
     await contains(".o-mail-NavigableList-item:text('😅 :sweat_smile:')");
     await htmlInsertText(editor, ":s", { replace: true });
-    await contains(".o-mail-Composer-suggestionList .o-open", { count: 0 });
+    await contains(".o-mail-NavigableList-item:text('No emoji found')");
 });
 
 test("composer reply-to message is restored on thread change", async () => {
@@ -1818,7 +1818,9 @@ test("mentions can be correctly cut with ctrl+A and ctrl+X", async () => {
     await click(".o-mail-NavigableList-item:text('Mitchell Admin')");
     await contains(".o-mail-Composer-html.odoo-editor-editable:text('Hello @Mitchell Admin')");
     await htmlInsertText(editor, "nice to meet you!");
-    await contains(".o-mail-Composer-html.odoo-editor-editable:text('Hello @Mitchell Admin nice to meet you!')");
+    await contains(
+        ".o-mail-Composer-html.odoo-editor-editable:text('Hello @Mitchell Admin nice to meet you!')"
+    );
     await focus(editor.editable);
     await press("Control+a");
     cut(editor);
@@ -1830,7 +1832,9 @@ test("mentions can be correctly cut with ctrl+A and ctrl+X", async () => {
     await contains(".o-mail-Composer-html.odoo-editor-editable:text('Hello General')");
     await contains(editor.editable.querySelector("i.fa-hashtag"));
     await htmlInsertText(editor, "nice to meet you!");
-    await contains(".o-mail-Composer-html.odoo-editor-editable:text('Hello General nice to meet you!')");
+    await contains(
+        ".o-mail-Composer-html.odoo-editor-editable:text('Hello General nice to meet you!')"
+    );
     await focus(editor.editable);
     await press("Control+a");
     cut(editor);
