@@ -13,6 +13,7 @@ import {
     isZwnbsp,
     isZWS,
     previousLeaf,
+    PROTECTED_QWEB_SELECTOR,
 } from "../utils/dom_info";
 import {
     childNodes,
@@ -180,7 +181,9 @@ export class FormatPlugin extends Plugin {
     }
 
     removeFormat() {
-        const targetedNodes = this.dependencies.selection.getTargetedNodes();
+        const targetedNodes = this.dependencies.selection
+            .getTargetedNodes()
+            .filter(this.dependencies.selection.isNodeEditable);
         for (const format of Object.keys(formatsSpecs)) {
             if (
                 !formatsSpecs[format].removeStyle ||
@@ -203,7 +206,11 @@ export class FormatPlugin extends Plugin {
      * @returns {boolean}
      */
     hasSelectionFormat(format, targetedNodes = this.dependencies.selection.getTargetedNodes()) {
-        const targetedTextNodes = targetedNodes.filter(isTextNode);
+        const targetedTextNodes = targetedNodes.filter(
+            (node) =>
+                node.matches?.(PROTECTED_QWEB_SELECTOR) ||
+                (isTextNode(node) && (isVisibleTextNode(node) || isZWS(node)))
+        );
         const isFormatted = formatsSpecs[format].isFormatted;
         return targetedTextNodes.some((n) => isFormatted(n, { editable: this.editable }));
     }
@@ -232,16 +239,29 @@ export class FormatPlugin extends Plugin {
     }
 
     hasAnyFormat(targetedNodes) {
+        const editableTargetedNodes = targetedNodes.filter(
+            this.dependencies.selection.isNodeEditable
+        );
         for (const format of Object.keys(formatsSpecs)) {
             if (
                 formatsSpecs[format].removeStyle &&
-                this.hasSelectionFormat(format, targetedNodes)
+                this.hasSelectionFormat(format, editableTargetedNodes)
             ) {
                 return true;
             }
         }
+<<<<<<< e1a108427aefcae0bd51860f948a84aed89c6769
         return targetedNodes.some((node) =>
             this.getResource("has_format_predicates").some((predicate) => predicate(node))
+||||||| 6cdc6f55886ea48e90f9023a6c6142bf072745b9
+        return (
+            hasAnyNodesColor(targetedNodes, "color") ||
+            hasAnyNodesColor(targetedNodes, "backgroundColor")
+=======
+        return (
+            hasAnyNodesColor(editableTargetedNodes, "color") ||
+            hasAnyNodesColor(editableTargetedNodes, "backgroundColor")
+>>>>>>> b28741dec34eb28c3e727d60c30d6ba14456d3a7
         );
     }
 
@@ -254,7 +274,21 @@ export class FormatPlugin extends Plugin {
 
     // @todo phoenix: refactor this method.
     _formatSelection(formatName, { applyStyle, formatProps } = {}) {
+<<<<<<< e1a108427aefcae0bd51860f948a84aed89c6769
         this.dependencies.selection.selectAroundNonEditable();
+||||||| 6cdc6f55886ea48e90f9023a6c6142bf072745b9
+=======
+        const deepSelection = this.dependencies.selection.getSelectionData().deepEditableSelection;
+        const anchorElement = deepSelection.anchorNode;
+        const focusElement = deepSelection.focusNode;
+        if (
+            anchorElement === focusElement &&
+            !isContentEditable(anchorElement) &&
+            !closestElement(anchorElement, PROTECTED_QWEB_SELECTOR)
+        ) {
+            return;
+        }
+>>>>>>> b28741dec34eb28c3e727d60c30d6ba14456d3a7
         // note: does it work if selection is in opposite direction?
         const selection = this.dependencies.split.splitSelection();
         if (typeof applyStyle === "undefined") {
@@ -307,8 +341,8 @@ export class FormatPlugin extends Plugin {
         const tagetedFieldNodes = new Set(
             this.dependencies.selection
                 .getTargetedNodes()
-                .map((n) => closestElement(n, "*[t-field],*[t-out],*[t-esc]"))
-                .filter(Boolean)
+                .map((node) => closestElement(node, PROTECTED_QWEB_SELECTOR))
+                .filter((node) => node && this.dependencies.selection.isNodeEditable(node))
         );
         const formatSpec = formatsSpecs[formatName];
         for (const node of unformattedTextNodes) {

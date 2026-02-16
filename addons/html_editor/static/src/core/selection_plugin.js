@@ -361,8 +361,22 @@ export class SelectionPlugin extends Plugin {
             anchorOffset = direction ? range.startOffset : range.endOffset;
             focusOffset = direction ? range.endOffset : range.startOffset;
 
+<<<<<<< e1a108427aefcae0bd51860f948a84aed89c6769
             [anchorNode, anchorOffset] = normalizeSelfClosingElement(anchorNode, anchorOffset);
             [focusNode, focusOffset] = normalizeSelfClosingElement(focusNode, focusOffset);
+||||||| 6cdc6f55886ea48e90f9023a6c6142bf072745b9
+            [anchorNode, anchorOffset] = normalizeCursorPosition(
+                anchorNode,
+                anchorOffset,
+                direction ? "left" : "right"
+            );
+            [focusNode, focusOffset] = normalizeCursorPosition(
+                focusNode,
+                focusOffset,
+                direction ? "right" : "left"
+            );
+=======
+>>>>>>> b28741dec34eb28c3e727d60c30d6ba14456d3a7
             const [startContainer, startOffset, endContainer, endOffset] =
                 direction === DIRECTIONS.RIGHT
                     ? [anchorNode, anchorOffset, focusNode, focusOffset]

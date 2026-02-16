@@ -2,8 +2,15 @@ import { Plugin } from "@html_editor/plugin";
 import { closestElement, selectElements } from "@html_editor/utils/dom_traversal";
 import { leftPos, rightPos } from "@html_editor/utils/position";
 import { QWebPicker } from "./qweb_picker";
+<<<<<<< e1a108427aefcae0bd51860f948a84aed89c6769
 import { isElement } from "@html_editor/utils/dom_info";
 import { withSequence } from "@html_editor/utils/resource";
+||||||| 6cdc6f55886ea48e90f9023a6c6142bf072745b9
+import { isElement } from "@html_editor/utils/dom_info";
+=======
+import { isElement, PROTECTED_QWEB_SELECTOR } from "@html_editor/utils/dom_info";
+import { normalizeCursorPosition } from "@html_editor/utils/selection";
+>>>>>>> b28741dec34eb28c3e727d60c30d6ba14456d3a7
 
 const isUnsplittableQWebElement = (node) =>
     isElement(node) &&
@@ -20,6 +27,7 @@ const isUnsplittableQWebElement = (node) =>
             "t-raw",
         ].some((attr) => node.getAttribute(attr)));
 
+<<<<<<< e1a108427aefcae0bd51860f948a84aed89c6769
 const PROTECTED_QWEB_SELECTOR = "[t-esc], [t-raw], [t-out], [t-field]";
 const QWEB_DATA_ATTRIBUTES = [
     "data-oe-t-group",
@@ -29,6 +37,11 @@ const QWEB_DATA_ATTRIBUTES = [
 ];
 const dataAttributesSelector = QWEB_DATA_ATTRIBUTES.map((attr) => `[${attr}]`).join(", ");
 
+||||||| 6cdc6f55886ea48e90f9023a6c6142bf072745b9
+const PROTECTED_QWEB_SELECTOR = "[t-esc], [t-raw], [t-out], [t-field]";
+
+=======
+>>>>>>> b28741dec34eb28c3e727d60c30d6ba14456d3a7
 export class QWebPlugin extends Plugin {
     static id = "qweb";
     static dependencies = ["overlay", "protectedNode", "selection"];
@@ -149,17 +162,23 @@ export class QWebPlugin extends Plugin {
             const qwebNode =
                 selection &&
                 selection.anchorNode &&
-                closestElement(selection.anchorNode, "[t-field],[t-esc],[t-out]");
+                closestElement(selection.anchorNode, PROTECTED_QWEB_SELECTOR);
             if (qwebNode && this.editable.contains(qwebNode)) {
                 // select the whole qweb node
-                const [anchorNode, anchorOffset] = leftPos(qwebNode);
-                const [focusNode, focusOffset] = rightPos(qwebNode);
-                this.dependencies.selection.setSelection({
-                    anchorNode,
-                    anchorOffset,
-                    focusNode,
-                    focusOffset,
-                });
+                const [anchorNode, anchorOffset] = normalizeCursorPosition(
+                    ...leftPos(qwebNode),
+                    "left"
+                );
+                const [focusNode, focusOffset] = normalizeCursorPosition(...rightPos(qwebNode));
+                this.dependencies.selection.setSelection(
+                    {
+                        anchorNode,
+                        anchorOffset,
+                        focusNode,
+                        focusOffset,
+                    },
+                    { normalize: false }
+                );
             }
         }
         const targetNode = ev.target;

@@ -2,7 +2,17 @@ import { withSequence } from "@html_editor/utils/resource";
 import { Plugin } from "../../plugin";
 import { _t } from "@web/core/l10n/translation";
 import { MediaDialog } from "./media_dialog/media_dialog";
+<<<<<<< e1a108427aefcae0bd51860f948a84aed89c6769
 import { ColorSelector } from "../font/color_selector";
+||||||| 6cdc6f55886ea48e90f9023a6c6142bf072745b9
+import { isZWS } from "@html_editor/utils/dom_info";
+import { nodeSize } from "@html_editor/utils/position";
+=======
+import { isZWS } from "@html_editor/utils/dom_info";
+import { leftPos, rightPos } from "@html_editor/utils/position";
+import { normalizeCursorPosition } from "@html_editor/utils/selection";
+import { closestElement } from "@html_editor/utils/dom_traversal";
+>>>>>>> b28741dec34eb28c3e727d60c30d6ba14456d3a7
 
 export class IconPlugin extends Plugin {
     static id = "icon";
@@ -140,9 +150,76 @@ export class IconPlugin extends Plugin {
 
     getTargetedIcon() {
         const targetedNodes = this.dependencies.selection.getTargetedNodes();
-        return targetedNodes.find((node) => node.classList?.contains?.("fa"));
+        return targetedNodes.map((node) => closestElement(node, ".fa")).find(Boolean);
     }
 
+<<<<<<< e1a108427aefcae0bd51860f948a84aed89c6769
+||||||| 6cdc6f55886ea48e90f9023a6c6142bf072745b9
+    isSelectingOnlyIcons(targetedNodes = this.dependencies.selection.getTargetedNodes()) {
+        return (
+            targetedNodes.length &&
+            targetedNodes.every(
+                (node) =>
+                    // All nodes should be icons, its ZWS child or its ancestors
+                    node.classList?.contains("fa") ||
+                    node.parentElement.classList.contains("fa") ||
+                    (node.querySelector?.(".fa") && node.isContentEditable !== false)
+            )
+        );
+    }
+
+    normalizeIconSelection() {
+        const { anchorNode, focusNode } = this.document.getSelection();
+        if (this.isSelectingOnlyIcons() && (isZWS(anchorNode) || isZWS(focusNode))) {
+            const selectedIcon = this.getSelectedIcon();
+            this.dependencies.selection.setSelection(
+                {
+                    anchorNode: selectedIcon,
+                    anchorOffset: 0,
+                    focusNode: selectedIcon,
+                    focusOffset: nodeSize(selectedIcon),
+                },
+                { normalize: false }
+            );
+        }
+    }
+
+=======
+    isSelectingOnlyIcons(targetedNodes = this.dependencies.selection.getTargetedNodes()) {
+        return (
+            targetedNodes.length &&
+            targetedNodes.every(
+                (node) =>
+                    // All nodes should be icons, its ZWS child or its ancestors
+                    node.classList?.contains("fa") ||
+                    node.parentElement.classList.contains("fa") ||
+                    (node.querySelector?.(".fa") && node.isContentEditable !== false)
+            )
+        );
+    }
+
+    normalizeIconSelection() {
+        const { anchorNode, focusNode } = this.document.getSelection();
+        if (this.isSelectingOnlyIcons() && (isZWS(anchorNode) || isZWS(focusNode))) {
+            const selectedIcon = this.getSelectedIcon();
+            const [anchorNode, anchorOffset] = normalizeCursorPosition(
+                ...leftPos(selectedIcon),
+                "left"
+            );
+            const [focusNode, focusOffset] = normalizeCursorPosition(...rightPos(selectedIcon));
+            this.dependencies.selection.setSelection(
+                {
+                    anchorNode,
+                    anchorOffset,
+                    focusNode,
+                    focusOffset,
+                },
+                { normalize: false }
+            );
+        }
+    }
+
+>>>>>>> b28741dec34eb28c3e727d60c30d6ba14456d3a7
     resizeIcon({ size }) {
         const targetedIcon = this.getTargetedIcon();
         if (!targetedIcon) {
