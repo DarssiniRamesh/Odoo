@@ -4,6 +4,7 @@ import logging
 
 from odoo import http
 from odoo.http import request
+from odoo.http.router import UserError
 from odoo.tools.translate import LazyTranslate
 
 from odoo.addons.payment import utils as payment_utils
@@ -69,7 +70,7 @@ class PaymentPostProcessing(http.Controller):
         return {
             'state': monitored_tx.state,
             'landing_route': monitored_tx.landing_route,
-            'status_message': monitored_tx.state_message,
+            'state_message': monitored_tx.state_message,
         }
 
     @classmethod
