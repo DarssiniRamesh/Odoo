@@ -2,7 +2,7 @@ import { MAIN_PLUGINS, MOBILE_OS_EXCLUDED_PLUGINS } from "./plugin_sets";
 import { createBaseContainer, SUPPORTED_BASE_CONTAINER_NAMES } from "./utils/base_container";
 import { fillShrunkPhrasingParent, removeClass } from "./utils/dom";
 import { isEmpty } from "./utils/dom_info";
-import { resourceSequenceSymbol, withSequence } from "./utils/resource";
+import { enforceNamingConventions, resourceSequenceSymbol, withSequence } from "./utils/resource";
 import { fixInvalidHTML, initElementForEdition } from "./utils/sanitize";
 import { setElementContent } from "@web/core/utils/html";
 import { isMobileOS } from "@web/core/browser/feature_detection";
@@ -284,6 +284,19 @@ export class Editor {
      * @returns {GlobalResources[R]}
      */
     getResource(resourceId) {
+        enforceNamingConventions("getResource", resourceId);
+        return this.resources[resourceId] || [];
+    }
+
+    /**
+     * Private version of `getResource` to call locally without enforcing naming
+     * conventions.
+     *
+     * @template {GlobalResourcesId} R
+     * @param {R} resourceId
+     * @returns {GlobalResources[R]}
+     */
+    _getResource(resourceId) {
         return this.resources[resourceId] || [];
     }
 
@@ -306,7 +319,8 @@ export class Editor {
      * @returns {Array<any>}
      */
     trigger(resourceId, ...args) {
-        return this.getResource(resourceId).map((handler) => handler(...args));
+        enforceNamingConventions("trigger", resourceId);
+        return this._getResource(resourceId).map((handler) => handler(...args));
     }
 
     /**
@@ -328,7 +342,8 @@ export class Editor {
      * @returns {Promise<void>}
      */
     async triggerAsync(resourceId, ...args) {
-        for (const handler of this.getResource(resourceId)) {
+        enforceNamingConventions("triggerAsync", resourceId);
+        for (const handler of this._getResource(resourceId)) {
             await handler(...args);
         }
     }
@@ -358,7 +373,8 @@ export class Editor {
      * @returns {boolean} Whether one of the overrides returned a truthy value.
      */
     delegateTo(resourceId, ...args) {
-        return this.getResource(resourceId).some((fn) => fn(...args));
+        enforceNamingConventions("delegateTo", resourceId);
+        return this._getResource(resourceId).some((fn) => fn(...args));
     }
 
     /**
@@ -384,7 +400,8 @@ export class Editor {
      * @returns {Parameters<GlobalResources[R][0]>[0]} The processed value of the item.
      */
     processThrough(resourceId, item, ...args) {
-        this.getResource(resourceId).forEach((processor) => {
+        enforceNamingConventions("processThrough", resourceId);
+        this._getResource(resourceId).forEach((processor) => {
             item = processor(item, ...args) || item;
         });
         return item;
@@ -412,7 +429,8 @@ export class Editor {
      * @returns {boolean | undefined}
      */
     checkPredicates(resourceId, ...args) {
-        const results = this.getResource(resourceId)
+        enforceNamingConventions("checkPredicates", resourceId);
+        const results = this._getResource(resourceId)
             .map((predicate) => predicate(...args))
             .filter((result) => result !== undefined);
         return results.length ? results.every(Boolean) : undefined;
