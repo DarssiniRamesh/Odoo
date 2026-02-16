@@ -23,9 +23,13 @@ class HrLeaveGenerateMultiWizard(models.TransientModel):
             domain &= Domain(['|', ('leave_manager_id', '=', self.env.user.id), ('user_id', '=', self.env.user.id)])
         return domain
 
+    def _domain_work_entry_type_id(self):
+        return Domain([('requires_allocation', '=', False)])
+
     name = fields.Char("Description")
     work_entry_type_id = fields.Many2one(
-        "hr.work.entry.type", string="Time Off Type", required=True)
+        "hr.work.entry.type", string="Time Off Type", required=True,
+        domain=lambda self: self._domain_work_entry_type_id())
     employee_ids = fields.Many2many('hr.employee', string='Employees', domain=lambda self: self._get_employee_domain())
     company_id = fields.Many2one('res.company', default=lambda self: self.env.company, required=True)
     date_from = fields.Date('Start Date', required=True, default=lambda self: fields.Date.today())
