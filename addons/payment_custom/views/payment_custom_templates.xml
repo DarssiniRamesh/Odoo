@@ -71,9 +71,7 @@
                     <div id="o_payment_status_message_details" class="card-body">
                         <t>$0</t>
                         <t t-if="tx._get_communication()">
-                            <hr class="w-100"/>
-                            <strong class="mt-auto">Communication: </strong>
-                            <span t-out="tx._get_communication()"/>
+                            <pre><b class="mt-auto">Communication: </b><span t-out="tx._get_communication()"/></pre>
                         </t>
                     </div>
                 </div>
