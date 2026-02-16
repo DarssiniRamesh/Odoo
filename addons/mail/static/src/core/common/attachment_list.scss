@@ -38,8 +38,12 @@
     line-height: 1.25;
 }
 
-.o-mail-AttachmentImage.o-inMessage {
+.o-mail-AttachmentImage.o-inMessage:not(.o-inComposer) {
     max-height: 300px;
+}
+
+.o-mail-AttachmentImage.o-inComposer {
+    max-height: 140px;
 }
 
 .o-viewable {
