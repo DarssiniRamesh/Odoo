@@ -24,7 +24,7 @@
                         </tr>
                    </thead>
                    <tbody>
-                        <tr t-foreach="lines" t-as="line" t-att-style="'background-color: #F1F1F1;' if line_index % 2 == 0 else ''">
+                        <tr t-foreach="lines.sorted('date DESC')" t-as="line" t-att-style="'background-color: #F1F1F1;' if line_index % 2 == 0 else ''">
                             <td class="align-middle">
                                <span t-field="line.date">2021-09-01</span>
                             </td>
@@ -169,7 +169,7 @@
     </template>
 
     <record id="timesheet_report" model="ir.actions.report">
-        <field name="name">Timesheets</field>
+        <field name="name">Timesheets 1</field>
         <field name="model">account.analytic.line</field>
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">hr_timesheet.report_timesheet</field>
