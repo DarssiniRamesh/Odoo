@@ -814,16 +814,19 @@ export class LinkPlugin extends Plugin {
         } else if (!selection.isCollapsed) {
             // Open the link tool only if we have an image selected and the selection
             // is fully contained in the image parent link.
-            const imageNode = findInSelection(selection, "img");
+            const imageNode = findInSelection(selection, "img, .fa");
             const parentElement = imageNode?.parentElement;
             const linkContainingImage = imageNode && closestElement(imageNode, "a");
+            const isLinkPopoverAlreadyOpen = this.document.querySelector(".o-we-linkpopover");
             if (
                 linkContainingImage &&
                 this.isLinkAllowedOnSelection() &&
                 parentElement.contains(selection.anchorNode) &&
                 parentElement.contains(selection.focusNode)
             ) {
-                this.openLinkTools(linkContainingImage);
+                if (!isLinkPopoverAlreadyOpen) {
+                    this.openLinkTools(linkContainingImage);
+                }
             } else {
                 this.linkInDocument = null;
                 this.closeLinkTools();
