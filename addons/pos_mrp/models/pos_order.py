@@ -18,6 +18,18 @@ class PosOrderLine(models.Model):
         ml_product_to_consider = (product.bom_ids and [comp[0].product_id.id for comp in components]) or [product.id]
         return stock_moves.filtered(lambda ml: ml.product_id.id in ml_product_to_consider and (ml.bom_line_id.id in bom_line_ids))
 
+    def _get_product_cost(self, stock_moves, product):
+        self.ensure_one()
+        bom = product.env['mrp.bom']._bom_find(product, company_id=self.company_id.id, bom_type='phantom')[product]
+        if bom:
+            product_cost = 0
+            moves = self._get_stock_moves_to_consider(stock_moves, product)
+            for move in moves:
+                product_cost += move.quantity * move._get_price_unit()
+            return product_cost
+        else:
+            return super()._get_product_cost(stock_moves, product)
+
 
 class PosOrder(models.Model):
     _inherit = "pos.order"

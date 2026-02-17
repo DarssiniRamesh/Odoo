@@ -1795,8 +1795,7 @@ class PosOrderLine(models.Model):
             product = line.product_id
             cost_currency = product.sudo().cost_currency_id
             if line._is_product_storable_fifo_avco() and stock_moves:
-                moves = line._get_stock_moves_to_consider(stock_moves, product)
-                product_cost = moves._get_price_unit()
+                product_cost = line._get_product_cost(stock_moves, product)
                 if (cost_currency.is_zero(product_cost) and line.order_id.shipping_date and line.refunded_orderline_id):
                     product_cost = line.refunded_orderline_id.total_cost / line.refunded_orderline_id.qty
             else:
@@ -1888,6 +1887,11 @@ class PosOrderLine(models.Model):
         self.ensure_one()
         original_price = self.tax_ids.compute_all(self.price_unit, self.currency_id, self.qty, product=self.product_id, partner=self.order_id.partner_id)['total_included']
         return original_price - self.price_subtotal_incl
+
+    def _get_product_cost(self, stock_moves, product):
+        self.ensure_one()
+        moves = self._get_stock_moves_to_consider(stock_moves, product)
+        return moves._get_price_unit()
 
 
 class PosPackOperationLot(models.Model):
