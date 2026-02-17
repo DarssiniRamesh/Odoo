@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 import ast
+import itertools
 import pathlib
 import os
 import re
@@ -337,3 +338,48 @@ class Cloc(object):
                 for i in sorted(self.errors[m]):
                     e += fmt.format(k='    ' + i, lines=self.errors[m][i], other='', code='')
             print(e)
+
+    def report_as_dict(self, env):
+        module_names = [mod for mod in self.modules if mod != "odoo/studio"]
+        module_names.extend(mod for mod in self.excluded if mod != "odoo/studio")
+        if not module_names:
+            return {}
+        record_re = re.compile(r"(?P<model>(\w+.?)*)/(?P<res_id>\d+)\s*:\s*(?P<rec_name>.*)?")
+        ir_modules = env["ir.module.module"].search_fetch([("name", "in", module_names)], ["name", "display_name"])
+        module_by_name = {m.name: m.display_name for m in ir_modules}
+
+        report_modules = {}
+        records = []
+        for billable, modules in [(True, self.modules), (False, self.excluded)]:
+            for mod in modules:
+                if mod not in report_modules:
+                    report_modules[mod] = {"display_name": module_by_name.get(mod) or env._("User customization")}
+                for pseudo_record in modules[mod]:
+                    model_match = record_re.match(pseudo_record)
+                    if model_match:
+                        model = model_match.group("model")
+                        res_id = model_match.group("res_id")
+                        rec_name = model_match.group("rec_name")
+                        records.append({
+                            "module": mod,
+                            "id": int(res_id.strip()),
+                            "model": model.strip(),
+                            "display_name": rec_name.strip(),
+                            'cloc_lines': modules[mod][pseudo_record][0],
+                            'all_lines': modules[mod][pseudo_record][1],
+                            'billable': billable,
+                        })
+                    else:
+                        records.append({
+                            "module": mod,
+                            "display_name": pseudo_record,
+                            'cloc_lines': modules[mod][pseudo_record][0],
+                            'all_lines': modules[mod][pseudo_record][1],
+                            'billable': billable,
+                        })
+        return {
+            "modules": report_modules,
+            "records": records,
+            "cloc_total": sum(self.code.values()),
+            "total": sum(self.total.values()),
+        }

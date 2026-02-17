@@ -1,0 +1,29 @@
+<templates>
+
+    <t t-name="web.ClocReport">
+        <Dialog title.translate="Count lines of code" footer="true">
+            <table class="table">
+                <thead>
+                    <th>Name</th>
+                    <th>Model</th>
+                    <th># Lines</th>
+                    <th>Fees</th>
+                    <th />
+                </thead>
+                <tbody>
+                    <tr t-foreach="this.records" t-as="record" t-key="record_index">
+                        <td t-out="record.display_name" />
+                        <td t-out="record.model ?? ''" />
+                        <td t-out="record.cloc_lines" />
+                        <td><i class="fa" t-att-class="record.billable ? 'fa-check' : 'fa-square-o'" /></td>
+                        <td><button t-if="record.model" class="btn btn-link" t-on-click="() => this.viewRecord(record)">View</button></td>
+                    </tr>
+                </tbody>
+            </table>
+            <t t-set-slot="footer">
+                <button class="btn btn-primary" t-on-click="props.close">Close</button>
+            </t>
+        </Dialog>
+    </t>
+
+</templates>
