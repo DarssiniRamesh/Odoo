@@ -11,6 +11,7 @@ from odoo.exceptions import UserError, ValidationError
 from odoo.fields import Domain
 from odoo.tools.float_utils import float_compare, float_round
 from odoo.tools.misc import clean_context, OrderedSet, groupby
+from odoo.tools.sql import column_exists, create_column
 
 PROCUREMENT_PRIORITIES = [('0', 'Normal'), ('1', 'Urgent')]
 
@@ -20,6 +21,21 @@ class StockMove(models.Model):
     _description = "Stock Move"
     _order = 'sequence, id'
     _rec_name = 'reference'
+
+    def _auto_init(self):
+        if not column_exists(self.env.cr, "stock_move", "weight"):
+            # In case of a big database with a lot of stock moves, the RAM gets exhausted
+            # To prevent a process from being killed We create the column 'weight' manually
+            # Then we do the computation in a query by multiplying product weight with qty
+            create_column(self.env.cr, "stock_move", "weight", "numeric")
+            self.env.cr.execute("""
+                UPDATE stock_move move
+                SET weight = move.product_qty * product.weight
+                FROM product_product product
+                WHERE move.product_id = product.id
+                AND move.state != 'cancel'
+                """)
+        return super()._auto_init()
 
     sequence = fields.Integer('Sequence', default=10)
     priority = fields.Selection(
@@ -198,6 +214,7 @@ class StockMove(models.Model):
     show_lots_text = fields.Boolean("Show lot_name", compute="_compute_show_info")
     scrap_reason_tag_ids = fields.Many2many('stock.scrap.reason.tag', string='Scrap Reason')
     should_replenish_scrapped = fields.Boolean('Should Replenish')
+    weight = fields.Float(compute='_compute_move_weight', digits='Stock Weight', store=True)
 
     _product_location_index = models.Index("(product_id, location_id, location_dest_id, company_id, state)")
 
@@ -735,6 +752,11 @@ Please change the quantity done or the rounding precision in your settings.""",
                 move.description_picking = product._get_picking_description(move.picking_type_id) or move._get_description()
             else:
                 move.description_picking = ""
+
+    @api.depends('product_id', 'product_uom_qty', 'product_uom', 'product_id.weight')
+    def _compute_move_weight(self):
+        for move in self:
+            move.weight = (move.product_qty * move.product_id.weight)
 
     def _get_description(self):
         product = self.product_id.with_context(lang=self._get_lang())
