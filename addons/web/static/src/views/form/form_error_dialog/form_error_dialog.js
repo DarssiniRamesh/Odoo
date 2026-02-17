@@ -18,7 +18,7 @@ export class FormErrorDialog extends Component {
     setup() {
         this.action = useService("action");
         this.message = this.props.message;
-        if (this.props?.data.name === "odoo.exceptions.RedirectWarning") {
+        if (this.props?.data?.name === "odoo.exceptions.RedirectWarning") {
             this.message = this.props.data.arguments[0];
             this.redirectAction = this.props.data.arguments[1];
             this.redirectBtnLabel = this.props.data.arguments[2];

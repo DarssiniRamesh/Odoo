@@ -428,7 +428,7 @@ export class FormController extends Component {
     async onSaveError(error, { discard }) {
         const proceed = await new Promise((resolve) => {
             this.model.dialog.add(FormErrorDialog, {
-                message: error.data.message,
+                message: error.data?.message ?? error.message,
                 data: error.data,
                 onDiscard: () => {
                     discard();
