@@ -31,7 +31,11 @@ export class MovePlugin extends Plugin {
     static dependencies = ["visibility"];
     /** @type {import("plugins").BuilderResources} */
     resources = {
-        has_overlay_options: { hasOption: (el) => this.isMovable(el) },
+        has_overlay_options_predicates: (el) => {
+            if (this.isMovable(el)) {
+                return true;
+            }
+        },
         get_overlay_buttons: withSequence(0, {
             getButtons: this.getActiveOverlayButtons.bind(this),
         }),

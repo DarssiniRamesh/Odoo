@@ -83,10 +83,7 @@ import { closestElement } from "@html_editor/utils/dom_traversal";
  *      Component: BaseOptionComponent;
  *      selector: CSSSelector;
  * }[]} elements_to_options_title_components
- * @typedef {{
- *      hasOption: (el: HTMLElement) => boolean;
- *      editableOnly?: boolean;
- * }[]} has_overlay_options
+ * @typedef {((el: HTMLElement) => boolean | undefined)[]} has_overlay_options_predicates
  * @typedef {CSSSelector[]} no_parent_containers
  * @typedef {((el: HTMLElement) => boolean | undefined)[]} keep_overlay_options_predicates
  */
@@ -433,10 +430,11 @@ export class BuilderOptionsPlugin extends Plugin {
             return false;
         }
 
-        for (const { hasOption, editableOnly } of this.getResource("has_overlay_options")) {
-            if (this.checkElement(el, { editableOnly }) && hasOption(el)) {
-                return true;
-            }
+        if (!this.checkElement(el, {})) {
+            return false;
+        }
+        if (this.checkPredicates("has_overlay_options_predicates", el) ?? false) {
+            return true;
         }
         return false;
     }

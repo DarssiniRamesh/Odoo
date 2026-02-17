@@ -43,7 +43,11 @@ class TimelineOptionPlugin extends Plugin {
             selector: ".s_timeline_row",
             dropNear: ".s_timeline_row",
         },
-        has_overlay_options: { hasOption: (el) => isTimelineCard(el) },
+        has_overlay_options_predicates: (el) => {
+            if (isTimelineCard(el)) {
+                return true;
+            }
+        },
         get_overlay_buttons: withSequence(0, {
             getButtons: this.getActiveOverlayButtons.bind(this),
         }),

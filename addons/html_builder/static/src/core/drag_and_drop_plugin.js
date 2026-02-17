@@ -83,7 +83,11 @@ export class DragAndDropPlugin extends Plugin {
     static dependencies = ["dropzone", "history", "operation", "builderOptions"];
     /** @type {import("plugins").BuilderResources} */
     resources = {
-        has_overlay_options: { hasOption: (el) => this.isDraggable(el) },
+        has_overlay_options_predicates: (el) => {
+            if (this.isDraggable(el)) {
+                return true;
+            }
+        },
         get_overlay_buttons: withSequence(1, {
             getButtons: this.getActiveOverlayButtons.bind(this),
         }),

@@ -1,7 +1,7 @@
 declare module "plugins" {
     import { AnchorShared } from "@html_builder/core/anchor/anchor_plugin";
     import { builder_components, BuilderComponentShared } from "@html_builder/core/builder_component_plugin";
-    import { builder_header_middle_buttons, builder_options, BuilderOptionsShared, on_change_current_options_containers_handlers, clone_disabled_reason_processors, container_title, elements_to_options_title_components, get_options_container_top_buttons, has_overlay_options, keep_overlay_options_predicates, no_parent_containers, on_restore_containers_handlers, remove_disabled_reason_processors } from "@html_builder/core/builder_options_plugin";
+    import { builder_header_middle_buttons, builder_options, BuilderOptionsShared, on_change_current_options_containers_handlers, clone_disabled_reason_processors, container_title, elements_to_options_title_components, get_options_container_top_buttons, has_overlay_options_predicates, keep_overlay_options_predicates, no_parent_containers, on_restore_containers_handlers, remove_disabled_reason_processors } from "@html_builder/core/builder_options_plugin";
     import { BuilderOverlayShared } from "@html_builder/core/builder_overlay/builder_overlay_plugin";
     import { CachedModelShared } from "@html_builder/core/cached_model_plugin";
     import { CloneShared, on_cloned_handlers, on_will_clone_handlers } from "@html_builder/core/clone_plugin";
@@ -142,7 +142,7 @@ declare module "plugins" {
         elements_to_options_title_components: elements_to_options_title_components;
         fontCssVariables: fontCssVariables;
         get_overlay_buttons: get_overlay_buttons;
-        has_overlay_options: has_overlay_options;
+        has_overlay_options_predicates: has_overlay_options_predicates;
         is_movable_selector: is_movable_selector;
         is_unremovable_selector: is_unremovable_selector;
         lower_panel_entries: lower_panel_entries;

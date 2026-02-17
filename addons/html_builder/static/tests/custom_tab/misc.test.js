@@ -252,7 +252,11 @@ test("last container with options is unfolded regardless of containers without o
         class extends Plugin {
             static id = "testOverlayWithoutOptions";
             resources = {
-                has_overlay_options: { hasOption: (el) => el.matches(".test-options-child") },
+                has_overlay_options_predicates: (el) => {
+                    if (el.matches(".test-options-child")) {
+                        return true;
+                    }
+                },
             };
         }
     );

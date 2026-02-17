@@ -39,7 +39,11 @@ class NavTabsStyleOptionPlugin extends Plugin {
             SetStyleAction,
             SetDirectionAction,
         },
-        has_overlay_options: { hasOption: (el) => this.isNavItem(el) },
+        has_overlay_options_predicates: (el) => {
+            if (this.isNavItem(el)) {
+                return true;
+            }
+        },
         get_overlay_buttons: withSequence(0, {
             getButtons: this.getActiveOverlayButtons.bind(this),
         }),

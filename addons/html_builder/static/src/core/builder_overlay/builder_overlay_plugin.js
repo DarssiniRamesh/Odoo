@@ -27,7 +27,11 @@ export class BuilderOverlayPlugin extends Plugin {
         on_step_added_handlers: this.refreshOverlays.bind(this),
         on_change_current_options_containers_handlers: this.openBuilderOverlays.bind(this),
         on_mobile_preview_clicked: withSequence(20, this.refreshOverlays.bind(this)),
-        has_overlay_options: { hasOption: (el) => isResizable(el) },
+        has_overlay_options_predicates: (el) => {
+            if (isResizable(el)) {
+                return true;
+            }
+        },
     };
 
     setup() {
