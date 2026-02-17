@@ -106,7 +106,14 @@ class PosOrder(models.Model):
             for field in ['lines', 'payment_ids']:
                 if order.get(field):
                     existing_ids = set(pos_order[field].ids)
-                    pos_order.write({field: order[field]})
+                    filtered_lines = [
+                        # If line[0] == 0 and line[2]['uuid'] exists in pos_order[field], rewrite it
+                        [1, pos_order[field].search([('uuid', '=', line[2].get('uuid'))], limit=1).id, line[2]]
+                        if line[0] == 0 and line[2].get('uuid') in pos_order[field].mapped("uuid")
+                        else line  # otherwise keep it as is
+                        for line in order[field]
+                    ]
+                    pos_order.write({field: filtered_lines})
                     added_ids = set(pos_order[field].ids) - existing_ids
                     if added_ids:
                         _logger.info("Added %s %s to pos.order #%s", field, list(added_ids), pos_order.id)
