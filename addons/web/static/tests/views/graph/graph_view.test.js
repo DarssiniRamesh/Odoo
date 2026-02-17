@@ -563,7 +563,7 @@ test("format total in hh:mm when measure is unit_amount", async () => {
         resModel: "foo",
         arch: /* xml */ `
             <graph>
-                <field name="unit_amount" type="measure" widget="float_time" />
+                <field name="unit_amount" type="measure" widget="float_time" options="{'numeric': 1}" />
             </graph>
         `,
     });

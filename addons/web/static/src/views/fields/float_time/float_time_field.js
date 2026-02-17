@@ -46,6 +46,13 @@ export class FloatTimeField extends Component {
             numeric: this.props.numeric,
             unit: this.props.unit,
         });
+        if (currentInput === this.state.formattedResult && this.resultPopover.isOpen) {
+            this.resultPopover.close();
+        } else if (currentInput !== this.state.formattedResult && !this.resultPopover.isOpen) {
+            this.resultPopover.open(this.inputFloatTimeRef.el, {
+                state: this.state,
+            });
+        }
     }
 
     openPopover() {
@@ -119,8 +126,8 @@ export const floatTimeField = {
     supportedTypes: ["float"],
     isEmpty: () => false,
     extractProps: ({ options }) => ({
-        showSeconds: options.show_seconds,
-        numeric: options.numeric,
+        showSeconds: Boolean(options.show_seconds ?? true),
+        numeric: Boolean(options.numeric),
         unit: options.unit,
     }),
 };
