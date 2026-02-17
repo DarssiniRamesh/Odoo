@@ -345,7 +345,7 @@ class Store:
             assert channel is None or len(channel) <= 1, (
                 f"channel should be empty or should be a single record: {channel}"
             )
-            self.channel = channel
+            self.channel = channel if channel is None else channel._bus_channels()
             self.subchannel = subchannel
 
     class Attr:
