@@ -12,7 +12,9 @@ import {
     triggerHotkey,
 } from "@mail/../tests/mail_test_helpers";
 import { describe, test } from "@odoo/hoot";
-import { serverState } from "@web/../tests/web_test_helpers";
+import { router, routerBus } from "@web/core/browser/router";
+import { range } from "@web/core/utils/numbers";
+import { mountWebClient, serverState } from "@web/../tests/web_test_helpers";
 
 import { HIGHLIGHT_CLASS } from "@mail/core/common/message_search_hook";
 
@@ -116,4 +118,27 @@ test("Scrolling bottom in non-aside chatter should load more searched message", 
     await contains(".o-mail-SearchMessageResult .o-mail-Message", { count: 30 });
     await scroll(".o_content", "bottom");
     await contains(".o-mail-SearchMessageResult .o-mail-Message", { count: 60 });
+});
+
+test("Chatter jumps when navigating to a specific message link", async () => {
+    const pyEnv = await startServer();
+    const partnerId = pyEnv["res.partner"].create({ name: "John Doe" });
+    const messageIds = range(0, 31).map((i) =>
+        pyEnv["mail.message"].create({
+            body: `message ${i}`,
+            model: "res.partner",
+            res_id: partnerId,
+        })
+    );
+    await mountWebClient();
+    router.pushState(
+        router.urlToState(
+            new URL(
+                `${window.location.origin}/odoo/res.partner/${partnerId}?highlight_message_id=${messageIds[0]}`
+            )
+        ),
+        { sync: true }
+    );
+    routerBus.trigger("ROUTE_CHANGE");
+    await contains(".o-mail-Message.o-highlighted .o-mail-Message-content", { text: "message 0" });
 });
