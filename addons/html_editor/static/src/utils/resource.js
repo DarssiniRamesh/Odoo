@@ -63,7 +63,9 @@ export function enforceNamingConventions(functionName, resourceId) {
         } else if (MANAGED_FUNCTIONS.includes(functionName)) {
             const [expectedPrefix, expectedSuffix] = RESOURCE_FUNCTIONS[functionName];
             const isPrefixOk = !expectedPrefix || prefix === expectedPrefix;
-            const isSuffixOk = !expectedSuffix || suffix === expectedSuffix;
+            const isSuffixOk =
+                (!expectedSuffix || suffix === expectedSuffix) &&
+                !resourceId.endsWith("async_predicates"); // not handled
             if (!isPrefixOk || !isSuffixOk) {
                 let message = `resources called with ${functionName} should `;
                 if (!isPrefixOk) {
