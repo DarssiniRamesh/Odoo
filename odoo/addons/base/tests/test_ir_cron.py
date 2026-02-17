@@ -685,6 +685,34 @@ class TestIrCron(TransactionCase, CronMixinCase):
         self.env.invalidate_all()
         self.assertFalse(self.cron.active)
 
+    def test_cron_direct_trigger_timeout(self):
+        """Test that method_direct_trigger handles timed-out crons correctly.
+        When a cron reaches the timeout threshold (timed_out_counter >= CONSECUTIVE_TIMEOUT_FOR_FAILURE),
+        method_direct_trigger should:
+        1. Reset the timed_out_counter to 0
+        """
+        self.cron.code = "pass"
+        self.cron._trigger()
+
+        progress = self.env['ir.cron.progress'].create([{
+            'cron_id': self.cron.id,
+            'remaining': 0,
+            'done': 0,
+            'timed_out_counter': 3,
+        }])
+        self.env.flush_all()
+
+        with (
+            self.enter_registry_test_mode(),
+            mute_logger('odoo.addons.base.models.ir_cron'),
+            self.registry.cursor() as cron_cr
+        ):
+            self.cron.with_env(self.env(cr=cron_cr)).method_direct_trigger()
+
+        self.env.invalidate_all()
+        progress.invalidate_recordset()
+        self.assertEqual(progress.timed_out_counter, 0, "timed_out_counter should be reset to 0 after reaching threshold")
+
 
 class TestIrCronUser(TransactionCaseWithUserDemo, TestIrCron):
     def test_cron_archived_admin_user(self):

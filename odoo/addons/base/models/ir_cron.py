@@ -167,8 +167,13 @@ class IrCron(models.Model):
 
         with ListLogHandler(_logger, logging.ERROR) as capture:
             self._process_job(cron_cr, job)
-        if log_record := next((lr for lr in capture if hasattr(lr, 'exc_info')), None):
-            _exc_type, exception, _traceback = log_record.exc_info
+        if log_record := next((
+            lr for lr in capture
+            if isinstance(lr.exc_info, tuple)
+            and len(lr.exc_info) == 3
+            and isinstance(lr.exc_info[1], BaseException)
+        ), None):
+            _, exception, _ = log_record.exc_info
             e = RuntimeError()
             e.__cause__ = exception
             error = {
