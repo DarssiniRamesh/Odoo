@@ -61,7 +61,7 @@ import { closestElement } from "@html_editor/utils/dom_traversal";
  */
 
 /**
- * @typedef {((containers: BuilderOptionContainer[]) => void)[]} change_current_options_containers_listeners
+ * @typedef {((containers: BuilderOptionContainer[]) => void)[]} on_change_current_options_containers_handlers
  * @typedef {((newTargetEl: HTMLElement) => void)[]} on_restore_containers_handlers
  *
  * @typedef {((el: HTMLElement) => [] | BuilderButtonDescriptor[])[]} get_options_container_top_buttons
@@ -83,33 +83,38 @@ import { closestElement } from "@html_editor/utils/dom_traversal";
  *      Component: BaseOptionComponent;
  *      selector: CSSSelector;
  * }[]} elements_to_options_title_components
- * @typedef {{
- *      hasOption: (el: HTMLElement) => boolean;
- *      editableOnly?: boolean;
- * }[]} has_overlay_options
+ * @typedef {((el: HTMLElement) => boolean | undefined)[]} has_overlay_options_predicates
  * @typedef {CSSSelector[]} no_parent_containers
- * @typedef {((el: HTMLElement) => boolean)[]} keep_overlay_options
+ * @typedef {((el: HTMLElement) => boolean | undefined)[]} keep_overlay_options_predicates
  */
 /**
- * @typedef {((arg: { el: HTMLElement, reasons: [] }) => void)[]} clone_disabled_reason_providers
+ * @typedef {((
+ *      reasons: Array<string|Markup|LazyTranslatedString>,
+ *      el: HTMLElement
+ * ) => Array<string|Markup|LazyTranslatedString>)[]} clone_disabled_reason_processors
  *
  * Appends new reasons to the `reasons` array given as a parameter.
  *
  * Example:
  *
- *     ({ el, reasons }) => {
+ *     (reasons, el) => {
  *         reasons.push(`I hate ${el.dataset.name}`);
+ *         return reasons;
  *     }
  */
 /**
- * @typedef {((arg: { el: HTMLElement, reasons: [] }) => void)[]} remove_disabled_reason_providers
+ * @typedef {((
+ *      reasons: Array<string|Markup|LazyTranslatedString>,
+ *      el: HTMLElement
+ * ) => Array<string|Markup|LazyTranslatedString>)[]} remove_disabled_reason_processors
  *
  * Appends new reasons to the `reasons` array given as a parameter.
  *
  * Example:
  *
- *     ({ el, reasons }) => {
+ *     (reasons, el) => {
  *         reasons.push(`I hate ${el.dataset.name}`);
+ *         return reasons;
  *     }
  */
 
@@ -134,12 +139,12 @@ export class BuilderOptionsPlugin extends Plugin {
     ];
     /** @type {import("plugins").BuilderResources} */
     resources = {
-        before_add_step_handlers: this.onWillAddStep.bind(this),
-        step_added_handlers: this.onStepAdded.bind(this),
-        post_undo_handlers: (revertedStep) => this.restoreContainers(revertedStep, "undo"),
-        post_redo_handlers: (revertedStep) => this.restoreContainers(revertedStep, "redo"),
-        clean_for_save_handlers: this.cleanForSave.bind(this),
-        start_edition_handlers: () => {
+        on_before_add_step_handlers: this.onWillAddStep.bind(this),
+        on_step_added_handlers: this.onStepAdded.bind(this),
+        on_after_undo_handlers: (revertedStep) => this.restoreContainers(revertedStep, "undo"),
+        on_after_redo_handlers: (revertedStep) => this.restoreContainers(revertedStep, "redo"),
+        clean_for_save_processors: this.cleanForSave.bind(this),
+        on_start_edition_handlers: () => {
             if (this.config.initialTarget) {
                 const el = this.editable.querySelector(this.config.initialTarget);
                 this.updateContainers(el);
@@ -307,7 +312,7 @@ export class BuilderOptionsPlugin extends Plugin {
         }
 
         this.lastContainers = newContainers;
-        this.dispatchTo("change_current_options_containers_listeners", this.lastContainers);
+        this.trigger("on_change_current_options_containers_handlers", this.lastContainers);
     }
 
     getTarget() {
@@ -317,7 +322,7 @@ export class BuilderOptionsPlugin extends Plugin {
     deactivateContainers() {
         this.target = null;
         this.lastContainers = [];
-        this.dispatchTo("change_current_options_containers_listeners", this.lastContainers);
+        this.trigger("on_change_current_options_containers_handlers", this.lastContainers);
     }
 
     closestWithOption(el) {
@@ -420,15 +425,16 @@ export class BuilderOptionsPlugin extends Plugin {
         const parentEl = el.parentElement;
         const isAloneInColumn = parentEl?.children.length === 1 && parentEl.matches(".row > div");
         const isInnerSnippet = this.config.snippetModel.isInnerContent(el);
-        const keepOptions = this.delegateTo("keep_overlay_options", el);
+        const keepOptions = this.checkPredicates("keep_overlay_options_predicates", el) ?? false;
         if (isInnerSnippet && isAloneInColumn && !keepOptions) {
             return false;
         }
 
-        for (const { hasOption, editableOnly } of this.getResource("has_overlay_options")) {
-            if (this.checkElement(el, { editableOnly }) && hasOption(el)) {
-                return true;
-            }
+        if (!this.checkElement(el, {})) {
+            return false;
+        }
+        if (this.checkPredicates("has_overlay_options_predicates", el) ?? false) {
+            return true;
         }
         return false;
     }
@@ -450,7 +456,7 @@ export class BuilderOptionsPlugin extends Plugin {
         return buttons;
     }
 
-    cleanForSave({ root }) {
+    cleanForSave(root) {
         for (const Option of this.builderOptions) {
             const { selector, exclude, cleanForSave } = Option;
             if (!cleanForSave) {
@@ -511,7 +517,7 @@ export class BuilderOptionsPlugin extends Plugin {
                 targetEl = nextTarget;
             }
             if (targetEl) {
-                this.dispatchTo("on_restore_containers_handlers", targetEl);
+                this.trigger("on_restore_containers_handlers", targetEl);
                 this.updateContainers(targetEl, { forceUpdate: true });
                 // Scroll to the target if not visible.
                 if (!isElementInViewport(targetEl)) {
@@ -525,15 +531,15 @@ export class BuilderOptionsPlugin extends Plugin {
     }
 
     getRemoveDisabledReason(el) {
-        const reasons = [];
-        this.dispatchTo("remove_disabled_reason_providers", { el, reasons });
-        return reasons.length ? reasons.join(" ") : undefined;
+        return (
+            this.processThrough("remove_disabled_reason_processors", [], el).join(" ") || undefined
+        );
     }
 
     getCloneDisabledReason(el) {
-        const reasons = [];
-        this.dispatchTo("clone_disabled_reason_providers", { el, reasons });
-        return reasons.length ? reasons.join(" ") : undefined;
+        return (
+            this.processThrough("clone_disabled_reason_processors", [], el).join(" ") || undefined
+        );
     }
 
     patchBuilderOptions({ target_name, target_element, method, value }) {
