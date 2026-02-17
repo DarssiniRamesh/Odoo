@@ -88,7 +88,7 @@ export class ImageShapeOptionPlugin extends Plugin {
         },
         process_image_warmup_processors: this.processImageWarmup.bind(this),
         process_image_post_processors: this.processImagePost.bind(this),
-        hover_effect_allowed_predicates: (el) => this.canHaveHoverEffect(el),
+        hover_effect_allowed_async_predicates: (el) => this.canHaveHoverEffect(el),
         image_shape_groups_providers: withSequence(0, () => deepCopy(imageShapeDefinitions)),
     };
     setup() {
