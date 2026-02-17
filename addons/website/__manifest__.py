@@ -262,7 +262,6 @@
             'web/static/src/core/autocomplete/*',
             'website/static/src/components/autocomplete_with_pages/*',
             'website/static/src/js/tours/tour_utils.js',
-            'website/static/src/js/content/website_root.js',
             'website/static/src/js/content/compatibility.js',
             'website/static/src/js/content/snippets.animation.js',
             'website/static/src/js/user_custom_javascript.js',

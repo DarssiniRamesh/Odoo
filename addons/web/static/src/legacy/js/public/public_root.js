@@ -33,14 +33,9 @@ const lang = cookie.get('frontend_lang') || getLang(); // FIXME the cookie value
 export const PublicRoot = publicWidget.Widget.extend({
     events: {
         'submit .js_website_submit_form': '_onWebsiteFormSubmit',
-        'click .js_disable_on_click': '_onDisableOnClick',
     },
     custom_events: {
         call_service: '_onCallService',
-        context_get: '_onContextGet',
-        main_object_request: '_onMainObjectRequest',
-        widgets_start_request: '_onWidgetsStartRequest',
-        widgets_stop_request: '_onWidgetsStopRequest',
     },
 
     /**
@@ -101,32 +96,6 @@ export const PublicRoot = publicWidget.Widget.extend({
     //--------------------------------------------------------------------------
     // Private
     //--------------------------------------------------------------------------
-
-    /**
-     * Retrieves the global context of the public environment. This is the
-     * context which is automatically added to each RPC.
-     *
-     * @private
-     * @param {Object} [context]
-     * @returns {Object}
-     */
-    _getContext: function (context) {
-        return Object.assign({
-            'lang': getLang(),
-        }, context || {});
-    },
-    /**
-     * Retrieves the global context of the public environment (as
-     * @see _getContext) but with extra informations that would be useless to
-     * send with each RPC.
-     *
-     * @private
-     * @param {Object} [context]
-     * @returns {Object}
-     */
-    _getExtraContext: function (context) {
-        return this._getContext(context);
-    },
     /**
      * @private
      * @param {Object} [options]
@@ -260,73 +229,6 @@ export const PublicRoot = publicWidget.Widget.extend({
         ev.stopPropagation();
     },
     /**
-     * Called when someone asked for the global public context.
-     *
-     * @private
-     * @param {OdooEvent} ev
-     */
-    _onContextGet: function (ev) {
-        if (ev.data.extra) {
-            ev.data.callback(this._getExtraContext(ev.data.context));
-        } else {
-            ev.data.callback(this._getContext(ev.data.context));
-        }
-    },
-    /**
-     * Checks information about the page main object.
-     *
-     * @private
-     * @param {OdooEvent} ev
-     */
-    _onMainObjectRequest: function (ev) {
-        var repr = $('html').data('main-object');
-        var m = repr.match(/(.+)\((-?\d+),(.*)\)/);
-        ev.data.callback({
-            model: m[1],
-            id: m[2] | 0,
-        });
-    },
-    /**
-     * Called when the root is notified that the public widgets have to be
-     * (re)started.
-     *
-     * @private
-     * @param {OdooEvent} ev
-     */
-    async _onWidgetsStartRequest(ev) {
-        this.startFromEventHandler = true;
-        try {
-            await this._startWidgets(ev.data.$target, ev.data.options);
-            ev.data.onSuccess?.();
-        } catch (e) {
-            ev.data.onFailure?.(e);
-            if (!(e instanceof RPCError)) {
-                throw e;
-            }
-        } finally {
-            this.stopFromEventHandler = true;
-        }
-    },
-    /**
-     * Called when the root is notified that the public widgets have to be
-     * stopped.
-     *
-     * @private
-     * @param {OdooEvent} ev
-     */
-    _onWidgetsStopRequest: function (ev) {
-        this._stopWidgets(ev.data.$target);
-        // also stops interactions
-        const targetEl = ev.data.$target ? ev.data.$target[0] : undefined;
-        const publicInteractions = this.bindService("public.interactions");
-        this.stopFromEventHandler = true;
-        try {
-            publicInteractions.stopInteractions(targetEl);
-        } finally {
-            this.stopFromEventHandler = false;
-        }
-    },
-    /**
      * @todo review
      * @private
      */
@@ -337,16 +239,6 @@ export const PublicRoot = publicWidget.Widget.extend({
             $btn.prepend('<i class="fa fa-circle-o-notch fa-spin"></i> ');
             $btn.prop('disabled', true);
         });
-    },
-    /**
-     * Called when the root is notified that the button should be
-     * disabled after the first click.
-     *
-     * @private
-     * @param {Event} ev
-     */
-    _onDisableOnClick: function (ev) {
-        $(ev.currentTarget).addClass('disabled');
     },
     /**
      * Library clears the wrong date format so just ignore error
