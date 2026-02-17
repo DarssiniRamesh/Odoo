@@ -6,6 +6,7 @@ import json
 
 from odoo import _, api, fields, models, SUPERUSER_ID
 from odoo.exceptions import UserError
+from odoo.fields import Domain
 
 
 class StockPicking(models.Model):
@@ -69,10 +70,92 @@ class StockPicking(models.Model):
         for picking in self:
             picking.weight = sum(move.weight for move in picking.move_ids if move.state != 'cancel')
 
+    def action_confirm_payment_on_delivery(self):
+        """Confirm the pending payments of the linked sales orders, and log a message on both the
+        current pickings and the linked sales orders to trace the action.
+
+        :raises UserError: If a picking is not linked to a sale order.
+        :raises UserError: If no pending delivery transaction is found.
+        :return: An action dict to display a success notification.
+        :rtype: dict
+        """
+        res = {}
+        for order, pickings in self.grouped('sale_id').items():
+            if not order:
+                raise UserError(
+                    self.env._(
+                        "No sale order is linked to %(pickings)s.",
+                        pickings=", ".join(pickings.mapped('display_name')),
+                    )
+                )
+
+            formatted_amount_on_delivery = order.currency_id.format(order.amount_on_delivery)
+            formatted_pickings = Markup(", ").join(picking._get_html_link() for picking in pickings)
+            res = order.action_confirm_payment_on_delivery(
+                message=self.env._(
+                    "A payment of %(amount_on_delivery)s was collected on the delivery of"
+                    " %(pickings)s.",
+                    amount_on_delivery=formatted_amount_on_delivery,
+                    pickings=formatted_pickings,
+                )
+            )
+
+            if len(pickings) > 1:
+                # The amount collected is an aggregate of all pickings validated together.
+                message_body = self.env._(
+                    "A payment of %(amount_on_delivery)s was collected for %(order)s on the"
+                    " delivery of %(pickings)s.",
+                    amount_on_delivery=formatted_amount_on_delivery,
+                    order=order._get_html_link(),
+                    pickings=formatted_pickings,
+                )
+            else:
+                message_body = self.env._(
+                    "A payment of %(amount_on_delivery)s was collected for %(order)s.",
+                    amount_on_delivery=formatted_amount_on_delivery,
+                    order=order._get_html_link(),
+                )
+            for picking in pickings:
+                picking.message_post(body=message_body)
+
+        return res
+
+    def _pre_action_done_hook(self):
+        # Override to force the collection of payment on the final pickings (dest = customer).
+        res = super()._pre_action_done_hook()
+        if res is not True:
+            return res
+        return (
+            self.filtered_domain(Domain('location_dest_id.usage', '=', 'customer'))
+            .with_context(
+                # Treat current pickings as validated during confirmation to ensure the correct
+                # amount on delivery is computed and displayed to the user.
+                prevalidated_picking_ids=self.ids
+            )
+            .sale_id.action_open_pay_on_delivery_form()
+        )
+
+    def _action_done(self):
+        res = super()._action_done()
+
+        if confirmed_pickings := (
+            self
+            & self.env['sale.order']
+            .browse(self.env['pay.on.delivery']._get_confirmed_order_ids())
+            .picking_ids
+        ):
+            # Finish the payment collection flow after the pickings are actually validated.
+            # This ensures that any prior validation (`_pre_action_done_hook`) must pass for the
+            # payments to be collected.
+            confirmed_pickings.action_confirm_payment_on_delivery()
+
+        return res
+
     def button_validate(self):
         res = super().button_validate()
         if res is not True:
             return res
+        # FIXME: this won't run if the next action is to print the picking report
         for picking in self:
             # `_get_new_picking_values` is used to propagate the carrier before a picking is created (i.e. carrier is set on an SO).
             # Whereas this case handles the propagation of carrier after the picking validation as the carrier maybe set
