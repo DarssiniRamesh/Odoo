@@ -6,23 +6,22 @@ from freezegun import freeze_time
 
 from odoo import Command
 from odoo.addons.stock.tests.common import TestStockCommon
-from odoo.tests import Form
 from odoo.exceptions import UserError
+from odoo.tests import Form
 
 
 class StockMoveLine(TestStockCommon):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.env.user.groups_id += cls.env.ref("stock.group_tracking_owner")
-        cls.env.user.groups_id += cls.env.ref("stock.group_tracking_lot")
-        cls.env.user.groups_id += cls.env.ref("stock.group_production_lot")
-        cls.env.user.groups_id += cls.env.ref('stock.group_stock_multi_locations')
+        cls.env.user.group_ids += cls.env.ref("stock.group_tracking_owner")
+        cls.env.user.group_ids += cls.env.ref("stock.group_tracking_lot")
+        cls.env.user.group_ids += cls.env.ref("stock.group_production_lot")
+        cls.env.user.group_ids += cls.env.ref('stock.group_stock_multi_locations')
         cls.product = cls.env['product.product'].create({
             'name': 'Product A',
             'is_storable': True,
             'tracking': 'lot',
-            'categ_id': cls.env.ref('product.product_category_all').id,
         })
         cls.shelf1 = cls.env['stock.location'].create({
             'name': 'Shelf 1',
@@ -117,7 +116,7 @@ class StockMoveLine(TestStockCommon):
 
     def test_pick_from_5(self):
         """ check small quantities get handled correctly """
-        precision = self.env.ref('product.decimal_product_uom')
+        precision = self.env.ref('uom.decimal_product_uom')
         precision.digits = 6
         self.product.uom_id = self.uom_kg
         move = self.env['stock.move'].create({
@@ -139,9 +138,6 @@ class StockMoveLine(TestStockCommon):
         )
 
     def test_put_in_pack_with_several_move_lines(self):
-        """
-        Testing putting several move lines with different pickings into a pack should trigger a ValueError.
-        """
         picking1 = self.env['stock.picking'].create({
             'name': 'Picking 1',
             'location_id': self.env.ref('stock.stock_location_stock').id,
@@ -159,8 +155,10 @@ class StockMoveLine(TestStockCommon):
             'product_id': self.productA.id,
             'quantity': 1,
         })
-        with self.assertRaises(UserError):
-            (move_line1 | move_line2).action_put_in_pack()
+        (move_line1 | move_line2).action_put_in_pack()
+        self.assertEqual(move_line1.result_package_id, move_line2.result_package_id)
+        self.assertEqual(len(picking1.package_level_ids), 0)
+        self.assertEqual(len(picking2.package_level_ids), 0)
 
     def test_multi_edit_quant_and_lot(self):
         """
@@ -271,3 +269,36 @@ class StockMoveLine(TestStockCommon):
 
         line = move.move_line_ids[0]
         self.assertEqual(line.lot_id, serial_lot)
+
+    def test_action_detailed_operations_domain_includes_new_lines(self):
+        """Test that newly created move lines remain visible in detailed operations view."""
+        receipt = self.env['stock.picking'].create({
+            'picking_type_id': self.picking_type_in,
+            'location_id': self.supplier_location,
+            'location_dest_id': self.stock_location,
+            'move_ids': [Command.create({
+                'name': 'Test Move',
+                'product_id': self.productA.id,
+                'product_uom_qty': 10.0,
+                'product_uom': self.productA.uom_id.id,
+                'location_id': self.supplier_location,
+                'location_dest_id': self.stock_location,
+            })],
+        })
+        receipt.action_confirm()
+        initial_move_line = receipt.move_line_ids
+        self.assertRecordValues(initial_move_line, [{'quantity': 10.0}])
+        action = receipt.action_detailed_operations()
+        self.assertEqual(initial_move_line, self.env['stock.move.line'].search(action['domain']))
+
+        new_move_line = self.env['stock.move.line'].create({
+            'picking_id': receipt.id,
+            'product_id': self.productA.id,
+            'product_uom_id': self.productA.uom_id.id,
+            'location_id': self.supplier_location,
+            'location_dest_id': self.stock_location,
+            'move_id': receipt.move_ids.id,
+            'quantity': 5.0,
+        })
+
+        self.assertEqual(initial_move_line | new_move_line, self.env['stock.move.line'].search(action['domain']))
