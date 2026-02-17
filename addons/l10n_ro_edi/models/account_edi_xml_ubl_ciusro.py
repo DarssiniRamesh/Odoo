@@ -133,6 +133,7 @@ class AccountEdiXmlUbl_Ro(models.AbstractModel):
 
     def _import_retrieve_partner_vals(self, tree, role):
         # EXTENDS account.edi.xml.ubl_bis3
+<<<<<<< db56b44f8889a5081f50515cf63fe41c36f804a8
         partner_vals = super()._import_retrieve_partner_vals(tree, role)
         if 'peppol_endpoint' in partner_vals:
             # ANAF allows for endpoints to be an address mail, since we don't want to create a new
@@ -142,3 +143,149 @@ class AccountEdiXmlUbl_Ro(models.AbstractModel):
                 partner_vals['peppol_endpoint'] = False
                 partner_vals['peppol_eas'] = False
         return partner_vals
+||||||| 92de67ea7f6ab4698ecf8455ce6ab48e3b12f7cf
+        self._ubl_add_values_tax_currency_code_company_currency(vals)
+
+    def _add_invoice_header_nodes(self, document_node, vals):
+        # EXTENDS account.edi.xml.ubl_bis3
+        super()._add_invoice_header_nodes(document_node, vals)
+        document_node['cbc:CustomizationID'] = {
+            '_text': 'urn:cen.eu:en16931:2017#compliant#urn:efactura.mfinante.ro:CIUS-RO:1.0.1'
+        }
+
+    def _get_address_node(self, vals):
+        address_node = super()._get_address_node(vals)
+        partner = vals['partner']
+
+        if partner._name == 'res.bank':
+            state = partner.state
+        else:
+            state = partner.state_id
+
+        if state:
+            address_node['cbc:CountrySubentity']['_text'] = partner.country_code + '-' + state.code
+
+            # Romania requires the CityName to be in the format of "SECTORX" if the address state is in Bucharest.
+            if state.code == 'B' and partner.city:
+                address_node['cbc:CityName']['_text'] = get_formatted_sector_ro(partner.city)
+
+        return address_node
+
+    def _get_party_node(self, vals):
+        party_node = super()._get_party_node(vals)
+        commercial_partner = vals['partner'].commercial_partner_id
+
+        # Use the default VAT if the VAT is not filled or just has a placeholder
+        if not _has_vat(commercial_partner.vat):
+            if vals['role'] == 'supplier' and commercial_partner.company_registry:
+                # Use company_registry (Company ID) as the VAT replacement
+                vat_replacement = commercial_partner.company_registry
+            else:
+                vat_replacement = DEFAULT_VAT
+
+            party_node['cac:PartyTaxScheme'][0]['cbc:CompanyID']['_text'] = vat_replacement
+            party_node['cac:PartyTaxScheme'][0]['cac:TaxScheme']['cbc:ID']['_text'] = (
+                'VAT' if vat_replacement[:2].isalpha() else 'NOT_EU_VAT'
+            )
+            party_node['cac:PartyLegalEntity']['cbc:CompanyID']['_text'] = vat_replacement
+
+        return party_node
+
+    def _export_invoice_constraints_new(self, invoice, vals):
+        constraints = super()._export_invoice_constraints_new(invoice, vals)
+        constraints.update(self._export_invoice_constraints_ciusro(vals))
+        return constraints
+=======
+        self._ubl_add_values_tax_currency_code_company_currency(vals)
+
+    def _add_invoice_header_nodes(self, document_node, vals):
+        # EXTENDS account.edi.xml.ubl_bis3
+        super()._add_invoice_header_nodes(document_node, vals)
+        document_node['cbc:CustomizationID'] = {
+            '_text': 'urn:cen.eu:en16931:2017#compliant#urn:efactura.mfinante.ro:CIUS-RO:1.0.1'
+        }
+
+    def _ubl_get_partner_address_node(self, vals, partner):
+        # EXTENDS account.edi.xml.ubl_bis3
+        node = super()._ubl_get_partner_address_node(vals, partner)
+
+        if not partner.state_id:
+            return node
+
+        node['cbc:CountrySubentity']['_text'] = f'{partner.country_code}-{partner.state_id.code}'
+
+        # Romania requires the CityName to be in the format of "SECTORX" if the address state is in Bucharest.
+        if partner.state_id.code == 'B' and partner.city:
+            node['cbc:CityName']['_text'] = get_formatted_sector_ro(partner.city)
+
+        return node
+
+    def _ubl_add_accounting_supplier_party_tax_scheme_nodes(self, vals):
+        # EXTENDS account.edi.xml.ubl_bis3
+        super()._ubl_add_accounting_supplier_party_tax_scheme_nodes(vals)
+        partner = vals['party_vals']['partner']
+        commercial_partner = partner.commercial_partner_id
+
+        if not _has_vat(commercial_partner.vat):
+            if commercial_partner.company_registry:
+                vals['party_node']['cac:PartyTaxScheme'] = [{
+                    'cbc:CompanyID': {'_text': commercial_partner.company_registry},
+                    'cac:TaxScheme': {
+                        'cbc:ID': {'_text': 'VAT' if commercial_partner.company_registry[:2].isalpha() else 'NOT_EU_VAT'},
+                    },
+                }]
+            else:
+                vals['party_node']['cac:PartyTaxScheme'] = []
+
+    def _ubl_add_accounting_supplier_party_legal_entity_nodes(self, vals):
+        # EXTENDS account.edi.xml.ubl_bis3
+        super()._ubl_add_accounting_supplier_party_legal_entity_nodes(vals)
+        partner = vals['party_vals']['partner']
+        commercial_partner = partner.commercial_partner_id
+
+        if not _has_vat(commercial_partner.vat):
+            if commercial_partner.company_registry:
+                vals['party_node']['cac:PartyLegalEntity'] = [{
+                    'cbc:RegistrationName': {'_text': commercial_partner.name},
+                    'cbc:CompanyID': {
+                        '_text': commercial_partner.company_registry,
+                        'schemeID': None,
+                    },
+                }]
+            else:
+                vals['party_node']['cac:PartyLegalEntity'] = []
+
+    def _ubl_add_accounting_customer_party_tax_scheme_nodes(self, vals):
+        # EXTENDS account.edi.xml.ubl_bis3
+        super()._ubl_add_accounting_customer_party_tax_scheme_nodes(vals)
+        partner = vals['party_vals']['partner']
+        commercial_partner = partner.commercial_partner_id
+
+        if not _has_vat(commercial_partner.vat):
+            vals['party_node']['cac:PartyTaxScheme'] = [{
+                'cbc:CompanyID': {'_text': DEFAULT_VAT},
+                'cac:TaxScheme': {
+                    'cbc:ID': {'_text': 'VAT' if commercial_partner.company_registry[:2].isalpha() else 'NOT_EU_VAT'},
+                },
+            }]
+
+    def _ubl_add_accounting_customer_party_legal_entity_nodes(self, vals):
+        # EXTENDS account.edi.xml.ubl_bis3
+        super()._ubl_add_accounting_customer_party_legal_entity_nodes(vals)
+        partner = vals['party_vals']['partner']
+        commercial_partner = partner.commercial_partner_id
+
+        if not _has_vat(commercial_partner.vat):
+            vals['party_node']['cac:PartyLegalEntity'] = [{
+                'cbc:RegistrationName': {'_text': commercial_partner.name},
+                'cbc:CompanyID': {
+                    '_text': DEFAULT_VAT,
+                    'schemeID': None,
+                },
+            }]
+
+    def _export_invoice_constraints_new(self, invoice, vals):
+        constraints = super()._export_invoice_constraints_new(invoice, vals)
+        constraints.update(self._export_invoice_constraints_ciusro(vals))
+        return constraints
+>>>>>>> 22f12ab383689f367e162d7aef4bbb143e2679c4
