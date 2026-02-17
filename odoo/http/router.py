@@ -2,18 +2,18 @@ from __future__ import annotations
 
 import functools
 import logging
-import psycopg2
 import re
 import threading
 import typing
 from os.path import join as opj
 from urllib.parse import urlparse
 
+import psycopg2
 import werkzeug.routing
 from psycopg2.errors import OperationalError, ReadOnlySqlTransaction
 from werkzeug.exceptions import HTTPException, NotFound
-from werkzeug.urls import url_encode  # TODO: use urllib
 from werkzeug.security import safe_join
+from werkzeug.urls import url_encode  # TODO: use urllib
 
 # TODO: drop the fallback
 try:

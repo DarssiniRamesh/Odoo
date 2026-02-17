@@ -505,7 +505,6 @@ else:
 from .dispatcher import HttpDispatcher, _dispatchers
 from .geoip import GeoIP
 from .response import FutureResponse, Response
-from .router import root
 from .session import (
     DEFAULT_LANG,
     SESSION_ROTATION_INTERVAL,
