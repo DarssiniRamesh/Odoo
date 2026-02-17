@@ -21,6 +21,7 @@ from odoo.http import Controller, Response, request, route
 from odoo.http.router import db_list
 from odoo.http.session import authenticate, logout
 from odoo.sql_db import db_connect
+from odoo.tools.cloc import Cloc
 from odoo.tools.misc import file_open, str2bool
 from odoo.tools.translate import _
 
@@ -284,3 +285,12 @@ class Database(Controller):
         :rtype: list
         """
         return db_list()
+
+    @route("/web/database/cloc", type="jsonrpc", auth="user")
+    def cloc_report(self):
+
+        if self.env.user._is_admin():
+            c = Cloc()
+            c.count_env(self.env)
+            return c.report_as_dict(self.env)
+        return {}
