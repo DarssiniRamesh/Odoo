@@ -364,6 +364,7 @@ class AccountMoveSendWizard(models.TransientModel):
                 'mail_body': self.body,
                 'mail_subject': self.subject,
                 'mail_partner_ids': self.mail_partner_ids.ids,
+                'reply_to': self.template_id.reply_to,
             })
         if self.display_attachments_widget:
             send_settings['mail_attachments_widget'] = self.mail_attachments_widget
