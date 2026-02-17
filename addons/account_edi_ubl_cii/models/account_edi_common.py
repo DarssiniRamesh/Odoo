@@ -113,6 +113,7 @@ EAS_MAPPING = {
 }
 
 # -------------------------------------------------------------------------
+<<<<<<< a5e1a0a60a387ea6dbedfbdfedc5868b3054bbf5
 # MAPPING FOR TAX EXEMPTION
 # -------------------------------------------------------------------------
 TAX_EXEMPTION_MAPPING = {
@@ -206,6 +207,27 @@ TAX_EXEMPTION_MAPPING = {
 }
 
 # -------------------------------------------------------------------------
+||||||| 92de67ea7f6ab4698ecf8455ce6ab48e3b12f7cf
+=======
+# AREA of countries
+# -------------------------------------------------------------------------
+
+GST_COUNTRY_CODES = {
+    'AU', 'NZ', 'IN', 'SG', 'MY', 'PK', 'BD', 'LK', 'NP', 'BT', 'PG', 'SA',
+    'AG', 'BS', 'BB', 'DM', 'GD', 'JM', 'KN', 'LC', 'VC', 'TT',
+}
+
+EUROPEAN_ECONOMIC_AREA_COUNTRY_CODES = {
+    # EU Member States
+    'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE',
+    'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE', 'CH',
+
+    # EFTA Countries in the EEA
+    'IS', 'LI', 'NO',
+}
+
+# -------------------------------------------------------------------------
+>>>>>>> 22f12ab383689f367e162d7aef4bbb143e2679c4
 # SUPPORTED FILE TYPES FOR IMPORT
 # -------------------------------------------------------------------------
 SUPPORTED_FILE_TYPES = {
@@ -326,6 +348,7 @@ class AccountEdiCommon(models.AbstractModel):
         https://docs.peppol.eu/poacc/billing/3.0/codelist/UNCL5305/
         """
         # add Norway, Iceland, Liechtenstein
+<<<<<<< a5e1a0a60a387ea6dbedfbdfedc5868b3054bbf5
         european_economic_area = self.env.ref('base.europe').country_ids.mapped('code') + ['NO', 'IS', 'LI']
 
         if not tax:
@@ -334,6 +357,11 @@ class AccountEdiCommon(models.AbstractModel):
         if tax.ubl_cii_tax_category_code:
             return tax.ubl_cii_tax_category_code
 
+||||||| 92de67ea7f6ab4698ecf8455ce6ab48e3b12f7cf
+        european_economic_area = self.env.ref('base.europe').country_ids.mapped('code') + ['NO', 'IS', 'LI']
+
+=======
+>>>>>>> 22f12ab383689f367e162d7aef4bbb143e2679c4
         if customer.country_id.code == 'ES' and customer.zip:
             if customer.zip[:2] in ('35', '38'):  # Canary
                 # [BR-IG-10]-A VAT breakdown (BG-23) with VAT Category code (BT-118) "IGIC" shall not have a VAT
@@ -358,8 +386,9 @@ class AccountEdiCommon(models.AbstractModel):
             else:
                 return 'S'  # standard VAT
 
-        if supplier.country_id.code in european_economic_area and supplier.vat:
+        if supplier.country_id.code in EUROPEAN_ECONOMIC_AREA_COUNTRY_CODES and supplier.vat:
             if tax.amount != 0 and not tax.has_negative_factor:
+<<<<<<< a5e1a0a60a387ea6dbedfbdfedc5868b3054bbf5
                 # Special case: Purchase reverse-charge taxes for self-billed invoices.
                 # See explanation above.
                 # In the XML we put the zero-percent tax with code 'G' or 'K' that the buyer would have used.
@@ -368,6 +397,41 @@ class AccountEdiCommon(models.AbstractModel):
                 return 'G'
             if customer.country_id.code in european_economic_area:
                 return 'K'
+||||||| 92de67ea7f6ab4698ecf8455ce6ab48e3b12f7cf
+                # otherwise, the validator will complain because G and K code should be used with 0% tax
+                # For purchase reverse-charge taxes for self-billed invoices, we put the zero-percent tax
+                # with code 'G' or 'K' that the buyer would have used, see explanation above.
+                return create_dict(tax_category_code='S')
+            if customer.country_id.code not in european_economic_area:
+                return create_dict(
+                    tax_category_code='G',
+                    tax_exemption_reason_code='VATEX-EU-G',
+                    tax_exemption_reason=_('Export outside the EU'),
+                )
+            if customer.country_id.code in european_economic_area:
+                return create_dict(
+                    tax_category_code='K',
+                    tax_exemption_reason_code='VATEX-EU-IC',
+                    tax_exemption_reason=_('Intra-Community supply'),
+                )
+=======
+                # otherwise, the validator will complain because G and K code should be used with 0% tax
+                # For purchase reverse-charge taxes for self-billed invoices, we put the zero-percent tax
+                # with code 'G' or 'K' that the buyer would have used, see explanation above.
+                return create_dict(tax_category_code='S')
+            if customer.country_id.code not in EUROPEAN_ECONOMIC_AREA_COUNTRY_CODES:
+                return create_dict(
+                    tax_category_code='G',
+                    tax_exemption_reason_code='VATEX-EU-G',
+                    tax_exemption_reason=_('Export outside the EU'),
+                )
+            if customer.country_id.code in EUROPEAN_ECONOMIC_AREA_COUNTRY_CODES:
+                return create_dict(
+                    tax_category_code='K',
+                    tax_exemption_reason_code='VATEX-EU-IC',
+                    tax_exemption_reason=_('Intra-Community supply'),
+                )
+>>>>>>> 22f12ab383689f367e162d7aef4bbb143e2679c4
 
         if tax.amount != 0:
             return 'S'

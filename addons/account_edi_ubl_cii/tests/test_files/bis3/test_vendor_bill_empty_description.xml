@@ -17,7 +17,7 @@
     <cac:Party>
       <cbc:EndpointID schemeID="0208">0477472701</cbc:EndpointID>
       <cac:PartyIdentification>
-        <cbc:ID>0477472701</cbc:ID>
+        <cbc:ID schemeID="0208">0477472701</cbc:ID>
       </cac:PartyIdentification>
       <cac:PartyName>
         <cbc:Name>partner_a</cbc:Name>
@@ -37,8 +37,16 @@
         </cac:TaxScheme>
       </cac:PartyTaxScheme>
       <cac:PartyLegalEntity>
+<<<<<<< a5e1a0a60a387ea6dbedfbdfedc5868b3054bbf5:addons/account_edi_ubl_cii/tests/test_files/bis3/test_vendor_bill_empty_description.xml
         <cbc:RegistrationName>partner_a</cbc:RegistrationName>
         <cbc:CompanyID>0477472701</cbc:CompanyID>
+||||||| 92de67ea7f6ab4698ecf8455ce6ab48e3b12f7cf:addons/account_peppol_selfbilling/tests/test_files/test_selfbilling.xml
+        <cbc:RegistrationName>partner_be</cbc:RegistrationName>
+        <cbc:CompanyID>0477472701</cbc:CompanyID>
+=======
+        <cbc:RegistrationName>partner_be</cbc:RegistrationName>
+        <cbc:CompanyID schemeID="0208">0477472701</cbc:CompanyID>
+>>>>>>> 22f12ab383689f367e162d7aef4bbb143e2679c4:addons/account_peppol_selfbilling/tests/test_files/test_selfbilling.xml
       </cac:PartyLegalEntity>
       <cac:Contact>
         <cbc:Name>partner_a</cbc:Name>
@@ -49,7 +57,7 @@
     <cac:Party>
       <cbc:EndpointID schemeID="0208">0202239951</cbc:EndpointID>
       <cac:PartyIdentification>
-        <cbc:ID>0202239951</cbc:ID>
+        <cbc:ID schemeID="0208">0202239951</cbc:ID>
       </cac:PartyIdentification>
       <cac:PartyName>
         <cbc:Name>company_1_data</cbc:Name>
@@ -70,7 +78,7 @@
       </cac:PartyTaxScheme>
       <cac:PartyLegalEntity>
         <cbc:RegistrationName>company_1_data</cbc:RegistrationName>
-        <cbc:CompanyID>0202239951</cbc:CompanyID>
+        <cbc:CompanyID schemeID="0208">0202239951</cbc:CompanyID>
       </cac:PartyLegalEntity>
       <cac:Contact>
         <cbc:Name>company_1_data</cbc:Name>

@@ -768,6 +768,7 @@ comment-->1000.0</TaxExclusiveAmount></xpath>"""
             "rsm": "urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100",
         })
         self.assertEqual(node[0].text, self.company.vat, "Company VAT fallback")
+<<<<<<< a5e1a0a60a387ea6dbedfbdfedc5868b3054bbf5
 
     def test_partner_name_in_xml(self):
         """
@@ -801,3 +802,30 @@ comment-->1000.0</TaxExclusiveAmount></xpath>"""
         }).id
         imported_bill = self.company_data['default_journal_purchase']._create_document_from_attachment(attachment_id)
         self.assertTrue(imported_bill)
+||||||| 92de67ea7f6ab4698ecf8455ce6ab48e3b12f7cf
+
+    def test_partner_name_in_xml(self):
+        """
+        Test that invoice contacts without specific names use their parent partner's
+        name in the XML output, avoiding the 'Invoice address' suffix from display_name.
+        """
+        self.env['ir.config_parameter'].set_param('account_edi_ubl_cii.use_new_dict_to_xml_helpers', True)
+        partner = self.env['res.partner'].create({
+            'parent_id': self.partner_a.id,
+            'type': 'invoice'
+        })
+        invoice = self.env['account.move'].create({
+            'partner_id': partner.id,
+            'move_type': 'out_invoice',
+            'invoice_date': "2025-12-23",
+            'invoice_date_due': "2025-12-31",
+            'invoice_line_ids': [Command.create({'product_id': self.product_a.id})],
+        })
+        invoice.action_post()
+
+        xml_content = self.env['account.edi.xml.ubl_bis3']._export_invoice(invoice)[0]
+        xml_tree = etree.fromstring(xml_content)
+        partner_name = xml_tree.find('.//cac:AccountingCustomerParty/cac:Party/cac:PartyName/cbc:Name', self.ubl_namespaces)
+        self.assertEqual(partner_name.text, 'partner_a')
+=======
+>>>>>>> 22f12ab383689f367e162d7aef4bbb143e2679c4
