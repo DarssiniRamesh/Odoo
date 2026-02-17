@@ -554,11 +554,11 @@ class SaleOrderLine(models.Model):
             lines_by_company[line.company_id] += line
         for company, lines in lines_by_company.items():
             for line in lines.with_company(company):
-                taxes = None
                 if line.product_id:
                     taxes = line.product_id.taxes_id._filter_taxes_by_company(company)
-                if not line.product_id or not taxes:
-                    # Nothing to map
+                else:
+                    taxes = company.account_sale_tax_id
+                if not taxes:
                     line.tax_ids = False
                     continue
                 fiscal_position = line.order_id.fiscal_position_id
@@ -928,7 +928,7 @@ class SaleOrderLine(models.Model):
             # For other delivery methods, they are expected to add their own quantities to the
             # quantities already provided by the `_prepare_qty_delivered` method, including
             # analytic lines quantities for reinvoiceable products.
-            if line.qty_delivered_method == 'manual' and line.product_id.expense_policy != 'no':
+            if line.qty_delivered_method == 'manual' and line.product_id and line.product_id.expense_policy != 'no':
                 line.qty_delivered_method = 'analytic'
 
     def _get_consu_qty_delivered_method(self):
