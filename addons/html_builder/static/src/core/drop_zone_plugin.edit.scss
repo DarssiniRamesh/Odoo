@@ -55,6 +55,23 @@
     }
 }
 
+// "Inner content" drop zones.
+:not(.oe_structure):not([data-oe-type="html"])
+    > .oe_drop_zone.oe_insert:not(.oe_grid_zone):not(.oe_sanitized_drop_zone) {
+    height: $o-we-innner-content-dropzone-size;
+    min-height: $o-we-innner-content-dropzone-size;
+    border-radius: unset;
+    margin: (-$o-we-innner-content-dropzone-size/2) 0;
+    outline: unset;
+    outline-offset: unset;
+
+    &.oe_vertical {
+        width: $o-we-innner-content-dropzone-size;
+        min-width: $o-we-innner-content-dropzone-size;
+        margin: 0 (-$o-we-innner-content-dropzone-size/2);
+    }
+}
+
 // TODO for mass_mailing only ?
 body.oe_dropzone_active .note-editable {
     overflow: hidden;
