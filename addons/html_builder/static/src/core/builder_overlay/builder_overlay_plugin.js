@@ -191,7 +191,10 @@ export class BuilderOverlayPlugin extends Plugin {
     }
 
     showHoverOverlay(el) {
-        if (this.hoverOverlay && this.hoverOverlay?.overlayTarget === el) {
+        if (
+            (this.hoverOverlay && this.hoverOverlay?.overlayTarget === el) ||
+            this.overlays.find((overlay) => overlay.overlayTarget === el && overlay.isActive())
+        ) {
             return;
         }
         this.removeHoverOverlay();
