@@ -26,7 +26,7 @@
                 input="urlRef"
                 dropdown="true"
                 inputClass="'o-hb-input-base o_builder_url_input'"
-                onChange.bind="onChange"
+                onBlur.bind="onBlur"
             />
             <button class="btn" title="Preview this URL in a new tab" t-on-click="openPreviewUrl">
                 <i class="fa fa-fw fa-external-link"/>

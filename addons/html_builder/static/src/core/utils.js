@@ -744,11 +744,7 @@ export function useInputBuilderComponent({
                 },
             });
         }
-        if (
-            rawValue === null ||
-            state.value !== rawValue ||
-            (rawValue === defaultValue && rawValue === state.value)
-        ) {
+        if (rawValue === null || (rawValue === defaultValue && rawValue === state.value)) {
             state.value = rawValue;
         }
         // If the parsed value is not equivalent to the user input, we want to

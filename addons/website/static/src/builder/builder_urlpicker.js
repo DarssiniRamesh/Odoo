@@ -50,9 +50,12 @@ patch(BuilderUrlPicker.prototype, {
 
     onSelect(value) {
         this.commit(value);
+        // Forces the input to update its value even if the value of the element in the DOM has not changed.
+        this.state.value = null;
+        this.state.value = value;
     },
 
-    onChange({ inputValue }) {
+    onBlur({ inputValue }) {
         this.commit(inputValue);
     },
 
