@@ -161,7 +161,13 @@ class AccountEdiXmlUBL20(models.AbstractModel):
                 else 'credit_note' if invoice.move_type == 'out_refund'
                 else 'invoice',
 
+<<<<<<< a5e1a0a60a387ea6dbedfbdfedc5868b3054bbf5
             'process_type': 'billing',
+||||||| e3af3f67663bb687c4386339dd31a06457f82bb4
+=======
+            'journal': invoice.journal_id,
+
+>>>>>>> 7fa0d74485d9ceca70b408acb5055ee18f54a768
             'supplier': supplier,
             'customer': customer,
             'partner_shipping': partner_shipping,
@@ -538,12 +544,12 @@ class AccountEdiXmlUBL20(models.AbstractModel):
         base_lines_aggregated_tax_details = self.env['account.tax']._aggregate_base_lines_tax_details(vals['base_lines'], non_fixed_total_grouping_function)
         aggregated_tax_details = self.env['account.tax']._aggregate_base_lines_aggregated_values(base_lines_aggregated_tax_details)
         for currency_suffix in ['', '_currency']:
-            vals[f'tax_inclusive_amount{currency_suffix}'] = vals[f'tax_exclusive_amount{currency_suffix}'] \
-                + sum(
+            vals[f'total_tax_amount{currency_suffix}'] = sum(
                     tax_details[f'tax_amount{currency_suffix}']
                     for grouping_key, tax_details in aggregated_tax_details.items()
                     if grouping_key
                 )
+            vals[f'tax_inclusive_amount{currency_suffix}'] = vals[f'tax_exclusive_amount{currency_suffix}'] + vals[f'total_tax_amount{currency_suffix}']
 
         # Cash rounding for 'add_invoice_line' cash rounding strategy
         # (For the 'biggest_tax' strategy the amounts are directly included in the tax amounts.)
